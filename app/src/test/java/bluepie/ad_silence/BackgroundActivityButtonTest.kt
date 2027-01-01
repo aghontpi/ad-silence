@@ -33,14 +33,28 @@ class BackgroundActivityButtonTest {
         ShadowDialog.getLatestDialog().findViewById<Button>(button).performClick()
     }
 
+    private val app = org.robolectric.RuntimeEnvironment.getApplication()
+
+    @org.junit.Before fun grantAccess() {
+        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners",
+            "${app.packageName}/${NotificationListener::class.java.name}")
+    }
+
     @After fun reset() = ReflectionHelpers.setStaticField(Build::class.java, "MANUFACTURER", maker)
 
     @Test fun buttonIsThereOnEveryPhone() {
         listOf("OnePlus", "Google", "samsung", "Xiaomi").forEach {
             ReflectionHelpers.setStaticField(Build::class.java, "MANUFACTURER", it)
             val activity = Robolectric.buildActivity(AdSilenceActivity::class.java).setup().get()
-            assertEquals(it, View.VISIBLE, activity.findViewById<View>(R.id.background_activity_btn).visibility)
+            val button = activity.findViewById<View>(R.id.background_activity_btn)
+            assertEquals(it, View.VISIBLE, button.visibility)
+            assertEquals(it, View.VISIBLE, (button.parent as View).visibility)
         }
+    }
+
+    @Test fun hiddenUntilNotificationAccessIsGranted() {
+        Settings.Secure.putString(app.contentResolver, "enabled_notification_listeners", "")
+        assertEquals(View.GONE, open().findViewById<View>(R.id.background_activity_container).visibility)
     }
 
     @Test fun opensTheInfoPageOfThisApp() {

@@ -121,6 +121,7 @@ class AdSilenceActivity : Activity() {
         val hasNotificationAccess = checkNotificationListenerPermission(applicationContext)
         val visibility = if (hasNotificationAccess) View.VISIBLE else View.GONE
 
+        findViewById<View>(R.id.background_activity_container)?.visibility = visibility
         findViewById<View>(R.id.notification_updates_container)?.visibility = visibility
         findViewById<View>(R.id.notification_update_help)?.visibility = visibility
         findViewById<View>(R.id.app_controls_container)?.visibility = visibility

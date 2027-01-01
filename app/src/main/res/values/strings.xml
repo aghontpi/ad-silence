@@ -126,6 +126,7 @@
 
     <!-- Background activity, for all phones -->
     <string name="background_activity">Allow background activity</string>
+    <string name="background_activity_important">Important: some phones stop Ad-silence when the screen is off. Allow background activity so ads are still muted.</string>
     <string name="background_activity_message">Some phones stop Ad-silence when the screen is off, so ads are not muted.\n\nOn the next screen, open the battery option and choose \'Allow background activity\', \'Unrestricted\' or \'No restrictions\'. The name is different on each phone.</string>
     <string name="background_activity_open_failed">Could not open the settings. Please open your phone\'s Settings, then Apps, then Ad-silence.</string>
 
