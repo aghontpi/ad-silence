@@ -37,6 +37,7 @@ class AdSilenceActivity : Activity() {
     private var deleteCustomAppDialog: AlertDialog? = null
     private var settingsDialog: AlertDialog? = null
     private var miuiAutostartDialog: AlertDialog? = null
+    private var backgroundActivityDialog: AlertDialog? = null
     private var hasOpenedAutostartSettings: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -50,6 +51,7 @@ class AdSilenceActivity : Activity() {
         configureBatteryOptimization()
         updatePermissionGatedUi()
         configureMiuiAutostartButton()
+        findViewById<Button>(R.id.background_activity_btn)?.setOnClickListener { showBackgroundActivityDialog() }
     }
 
     override fun onResume() {
@@ -103,6 +105,7 @@ class AdSilenceActivity : Activity() {
             Log.v(TAG, "Dismissing miui autostart dialog")
             miuiAutostartDialog!!.dismiss()
         }
+        backgroundActivityDialog?.dismiss()
     }
 
     private fun configurePermission() {
@@ -118,6 +121,7 @@ class AdSilenceActivity : Activity() {
         val hasNotificationAccess = checkNotificationListenerPermission(applicationContext)
         val visibility = if (hasNotificationAccess) View.VISIBLE else View.GONE
 
+        findViewById<View>(R.id.background_activity_container)?.visibility = visibility
         findViewById<View>(R.id.notification_updates_container)?.visibility = visibility
         findViewById<View>(R.id.notification_update_help)?.visibility = visibility
         findViewById<View>(R.id.app_controls_container)?.visibility = visibility
@@ -1546,6 +1550,33 @@ class AdSilenceActivity : Activity() {
         return Build.MANUFACTURER.equals("xiaomi", ignoreCase = true) ||
                Build.MANUFACTURER.equals("redmi", ignoreCase = true) ||
                Build.MANUFACTURER.equals("poco", ignoreCase = true)
+    }
+
+    private fun showBackgroundActivityDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_background_usage, null)
+        val dialog = AlertDialog.Builder(this).setView(dialogView).create()
+        dialogView.findViewById<TextView>(R.id.tv_dialog_title).setText(R.string.background_activity)
+        dialogView.findViewById<TextView>(R.id.tv_dialog_message).setText(R.string.background_activity_message)
+        dialogView.findViewById<Button>(R.id.btn_open_settings).setOnClickListener {
+            dialog.dismiss()
+            openAppInfo()
+        }
+        dialogView.findViewById<Button>(R.id.btn_cancel).setOnClickListener { dialog.dismiss() }
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        backgroundActivityDialog = dialog
+        dialog.setOnDismissListener { backgroundActivityDialog = null }
+        dialog.show()
+    }
+
+    /** Every phone has this page, and the battery setting for the app is on it. */
+    private fun openAppInfo() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.fromParts("package", packageName, null)))
+        } catch (e: android.content.ActivityNotFoundException) {
+            Log.e(TAG, "Could not open app info", e)
+            Toast.makeText(this, R.string.background_activity_open_failed, Toast.LENGTH_LONG).show()
+        }
     }
 
     private fun configureMiuiAutostartButton() {

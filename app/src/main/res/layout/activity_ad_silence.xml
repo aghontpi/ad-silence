@@ -92,6 +92,35 @@
         </LinearLayout>
 
         <LinearLayout
+            android:id="@+id/background_activity_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="24dp"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="8dp"
+                android:text="@string/background_activity_important"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/background_activity_btn"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_button_rounded"
+                android:backgroundTint="@color/toggle_active"
+                android:text="@string/background_activity"
+                android:textColor="@color/black"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
             android:id="@+id/notification_updates_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

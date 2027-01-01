@@ -93,4 +93,8 @@
     <string name="miui_autostart_button">Apri impostazioni</string>
     <string name="miui_autostart_settings">Impostazioni di avvio automatico</string>
     <string name="miui_autostart_ignore">Ignora</string>
+    <string name="background_activity">Consenti attività in background</string>
+    <string name="background_activity_important">Importante: alcuni telefoni fermano Ad-silence quando lo schermo è spento. Consenti l\'attività in background per continuare a silenziare gli annunci.</string>
+    <string name="background_activity_message">Alcuni telefoni fermano Ad-silence quando lo schermo è spento, quindi gli annunci non vengono silenziati.\n\nNella schermata successiva, apri l\'opzione della batteria e scegli \'Consenti attività in background\', \'Senza limitazioni\' o \'Nessuna restrizione\'. Il nome cambia da telefono a telefono.</string>
+    <string name="background_activity_open_failed">Impossibile aprire le impostazioni. Apri Impostazioni, poi App, poi Ad-silence.</string>
 </resources>
