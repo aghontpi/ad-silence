@@ -22,7 +22,7 @@ import org.robolectric.shadows.ShadowAudioManager
 import org.robolectric.util.ReflectionHelpers
 import java.time.Duration
 
-/** Android 17 ignores volume changes from background apps without any error (#366). */
+/** Some phones ignore volume changes from background apps without any error (#366). */
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [34], shadows = [IgnoringAudio::class])
 class IgnoredMuteTest {
@@ -34,6 +34,8 @@ class IgnoredMuteTest {
     @Before fun create() {
         IgnoringAudio.ignore = 0
         IgnoringAudio.mutes = 0
+        IgnoringAudio.toggles = 0
+        IgnoringAudio.refuseMute = false
         listener = service.create().get()
         Preference(listener).apply {
             setEnabled(true)
@@ -60,8 +62,29 @@ class IgnoredMuteTest {
 
     private fun blockedLogs() = LogManager.getLogs().count { it.title == "Mute Blocked" }
 
+    /** Seen on a OnePlus with Android 17: ADJUST_MUTE is refused, the toggle works. */
+    @Test fun toggleIsUsedWhenThePhoneRefusesTheMute() {
+        IgnoringAudio.refuseMute = true
+        spotify("Advertisement")
+        assertTrue(muted)
+        repeat(3) { spotify("Advertisement") }
+        advance(10_000)
+        assertTrue("another ad update must not toggle the sound back on", muted)
+        assertEquals(1, IgnoringAudio.toggles)
+        spotify("Song")
+        advance(600)
+        assertFalse(muted)
+    }
+
+    @Test fun toggleIsNotUsedWhenTheMuteWorks() {
+        spotify("Advertisement")
+        spotify("Advertisement")
+        advance(10_000)
+        assertEquals(0, IgnoringAudio.toggles)
+    }
+
     @Test fun ignoredMuteIsTriedAgain() {
-        IgnoringAudio.ignore = 2
+        IgnoringAudio.ignore = 3
         spotify("Advertisement")
         assertFalse(muted)
         advance(300)
@@ -99,7 +122,7 @@ class IgnoredMuteTest {
     }
 
     @Test fun songDuringRetriesIsNotMuted() {
-        IgnoringAudio.ignore = 2
+        IgnoringAudio.ignore = 3
         spotify("Advertisement")
         Preference(listener).setEnabled(false)
         advance(10_000)
@@ -115,17 +138,30 @@ class IgnoredMuteTest {
     }
 }
 
-/** Drops the first volume commands silently, as Android 17 does. */
+/** Drops the first volume commands silently, or refuses every ADJUST_MUTE. */
 @Implements(AudioManager::class)
 class IgnoringAudio : ShadowAudioManager() {
     @Implementation
     public override fun adjustStreamVolume(stream: Int, direction: Int, flags: Int) {
         if (direction == AudioManager.ADJUST_MUTE) mutes++
-        if (ignore > 0) ignore-- else super.adjustStreamVolume(stream, direction, flags)
+        if (direction == AudioManager.ADJUST_TOGGLE_MUTE) toggles++
+        if (refuseMute && direction == AudioManager.ADJUST_MUTE) return
+        if (ignore > 0) {
+            ignore--
+            return
+        }
+        // The Robolectric shadow does not know the toggle, a phone flips the current state.
+        super.adjustStreamVolume(stream, when {
+            direction != AudioManager.ADJUST_TOGGLE_MUTE -> direction
+            isStreamMute(stream) -> AudioManager.ADJUST_UNMUTE
+            else -> AudioManager.ADJUST_MUTE
+        }, flags)
     }
 
     companion object {
         var ignore = 0
         var mutes = 0
+        var toggles = 0
+        var refuseMute = false
     }
 }
