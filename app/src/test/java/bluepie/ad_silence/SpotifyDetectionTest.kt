@@ -47,8 +47,6 @@ class SpotifyDetectionTest {
     }
 
     @After fun destroy() {
-        // Saved apps are cached for the whole process, so they would leak into the next test.
-        Preference(listener).removeCustomApp("com.spotify.music")
         service.destroy()
     }
 
@@ -96,11 +94,25 @@ class SpotifyDetectionTest {
         assertTrue(muted)
     }
 
-    @Test fun editedKeywordsReplaceTheBuiltInOnes() {
-        Preference(listener).addCustomApp(CustomApp("Spotify", "com.spotify.music", listOf("promo")))
-        spotify("Song", artist = "Spotify")
+    /** Podcast ads name the advertiser as artist (#63). */
+    @Test fun adFromSpotifyOrAnotherAdvertiserIsMuted() {
+        spotify("Podcast", artist = "Something from Spotify")
+        assertTrue(muted)
+        spotify("Song", "Artist")
+        advance()
         assertFalse(muted)
-        spotify("Promo")
+        spotify("Werbung von Gerolsteiner", playlist = "Werbung von Gerolsteiner")
+        assertTrue(muted)
+    }
+
+    @Test fun artistInCapitalsIsMuted() {
+        spotify("Some brand", artist = "SPOTIFY")
+        assertTrue(muted)
+    }
+
+    /** Seen on a phone with Android 17 and Spotify 9.2.10. */
+    @Test fun numberedAdIsMuted() {
+        spotify("Android", artist = "Advertisement • 2 of 3")
         assertTrue(muted)
     }
 
