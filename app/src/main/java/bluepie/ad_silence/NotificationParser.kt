@@ -8,7 +8,6 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import android.widget.RemoteViews
 import android.widget.TextView
-import bluepie.ad_silence.triggers.spotifyTrigger
 import java.util.*
 
 data class AppNotification(
@@ -34,7 +33,7 @@ fun Context.preloadedApp(packageName: String): SupportedApps {
 fun AppNotification.getPreloadedAppType(): SupportedApps = context.preloadedApp(packageName)
 
 fun AppNotification.getApp(): SupportedApps {
-    val preloadedAppType = getPreloadedAppType()
+    val preloadedAppType = context.preloadedApp(packageName)
     if (preloadedAppType != SupportedApps.INVALID) {
         return preloadedAppType
     }
@@ -88,26 +87,12 @@ class NotificationParser(override var appNotification: AppNotification) :
 
     override fun isAd(): Boolean {
         val appType = appNotification.getApp()
-        var isAd = if (appType == SupportedApps.CUSTOM) {
-            val customResult = parseCustomAppNotification()
-            if (!customResult) {
-                // if user keywords are not matched, check preloaded app keywords
-                val preloadedAppType = appNotification.getPreloadedAppType()
-                val preference = Preference(appNotification.context)
-                if (preference.isAppConfigured(preloadedAppType)) {
-                    Log.v(TAG, "custom app keywords not matched, checking preloaded keywords: $preloadedAppType")
-                    checkPreloadedAppAd(preloadedAppType)
-                } else {
-                    Log.v(TAG, "custom app keywords not matched, preloaded app not configured: $preloadedAppType")
-                    false
-                }
-            } else {
-                true
-            }
+        val isAd = if (appType == SupportedApps.CUSTOM) {
+            parseCustomAppNotification()
         } else {
             checkPreloadedAppAd(appType)
         }
-        
+
         val title = appNotification.notification.extras?.get("android.title")?.toString() ?: ""
         val text = appNotification.notification.extras?.get("android.text")?.toString() ?: ""
         val subText = appNotification.notification.extras?.get("android.subText")?.toString() ?: ""
@@ -245,95 +230,19 @@ class NotificationParser(override var appNotification: AppNotification) :
     }
 
     private fun parseSpotifyNotification(): Boolean {
-        Log.v(
-            TAG,
-            "detected ${appNotification.context.getString(R.string.spotify)} -> ${
-                appNotification.getApp()
-            }"
-        )
-
-        var isAd = false
-        this.appNotification.notification.extras?.get("android.title").toString().run {
-            Log.v(
-                TAG,
-                "trying match against \"$this\" with ${
-                    appNotification.adString().take(10)
-                }...refer app/src/main/java/bluepie/ad_silence/triggers/Spotify.kt in source (ie) github"
-            )
-            for (adString in appNotification.adString()) {
-                if (this == adString) {
-                    matchedText = adString;
-                    Log.v(TAG, "detection in Spotify: $adString")
-                    isAd = true
-                    break
-                }
-            }
-        }
-
-        Log.v(
-            TAG,
-            "[spotify notification][new detection] " + this.appNotification.notification.extras.toString()
-        )
-        Log.v(
-            TAG,
-            "[spotify notification][new detection] ticker: ${this.appNotification.notification.tickerText}"
-        )
-
-        // miui & stock seems to have sub & txt reversed, https://github.com/aghontpi/ad-silence/pull/64
-        val spotifyAdText = appNotification.context.getString(R.string.spotify_ad2);
-
-        if (!isAd) {
-            // new add detection method https://github.com/aghontpi/ad-silence/issues/63
-            this.appNotification.notification.extras?.get("android.subText").toString().run {
-                if (this.contains(spotifyAdText) || this == spotifyAdText) {
-                    Log.v(TAG, "[new detection][spotify] detected subTxt: '${this}'")
-                    matchedText = this;
-                    isAd = true
-                }
-            }
-        }
-
-        if (!isAd) {
-            // new add detection method https://github.com/aghontpi/ad-silence/issues/63
-            this.appNotification.notification.extras?.get("android.text").toString().run {
-                if (this.contains(spotifyAdText) || this == spotifyAdText) {
-                    Log.v(TAG, "[spotify][new detection] detected txt: '${this}'")
-                    matchedText = this;
-                    isAd = true
-                }
-            }
-        }
-
-
-        if (!isAd) {
-            //https://github.com/aghontpi/ad-silence/pull/64#issuecomment-1179105786
-            //also refer miui & stock comment above
-            listOf(
-                this.appNotification.notification.extras?.get("android.subText"),
-                this.appNotification.notification.extras?.get("android.title"),
-                this.appNotification.notification.extras?.get("android.text")
-            ).forEach { diffTypeString ->
-                val songString = diffTypeString.toString();
-                if (songString != "null" && songString is String && !isAd) {
-                    val isMatchFound = appNotification.adString()
-                        .filter { songString.contains(it, ignoreCase = true) }
-                    if (isMatchFound.isNotEmpty() && !isAd) {
-                        Log.v(
-                            TAG,
-                            "[spotify][new detection][regex match] found \"${
-                                isMatchFound.joinToString(separator = ",")
-                            }\" against \"$songString\""
-                        )
-                        matchedText = songString;
-                        isAd = true
-                    }
-                }
-            }
-
-
-        }
-
-        return isAd
+        val extras = appNotification.notification.extras
+        val keywords = appNotification.adString()
+        val title = extras?.getCharSequence(Notification.EXTRA_TITLE)?.toString().orEmpty()
+        val match = matchSpotify(
+            keywords,
+            title,
+            extras?.getCharSequence(Notification.EXTRA_TEXT)?.toString().orEmpty(),
+            extras?.getCharSequence(Notification.EXTRA_SUB_TEXT)?.toString().orEmpty(),
+            extras?.getCharSequence(Notification.EXTRA_BIG_TEXT)?.toString().orEmpty()
+        ) ?: (if (title.isBlank()) appNotification.spotifyMetadataMatch(keywords) else null) ?: return false
+        matchedText = match
+        isEmptyMatch = match.equals("allow-keyword-empty", ignoreCase = true)
+        return true
     }
 
     private fun parseTidalNotification(): Boolean {
