@@ -18,9 +18,14 @@ class NotificationListener : NotificationListenerService() {
     private var audioManager: AudioManager? = null
     private var appNotificationHelper: AppNotificationHelper? = null
     private val handler = Handler(Looper.getMainLooper())
+    private val watchdog = MuteWatchdog(handler, ::releaseStaleAd)
+    private fun releaseStaleAd(key: String) {
+        sessions.remove(key)
+    }
+
     private val sessions = AdSessions(
         { task, delay -> handler.postDelayed(task, delay) },
-        { handler.removeCallbacks(it) }, ::muteOutput, ::restoreOutput
+        { handler.removeCallbacks(it) }, ::muteOutput, ::restoreOutput, watchdog
     )
     private var restoreVolume: (() -> Unit)? = null
     private lateinit var settings: Preference

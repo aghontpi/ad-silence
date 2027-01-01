@@ -5,7 +5,8 @@ internal class AdSessions(
     private val schedule: (Runnable, Long) -> Unit,
     private val cancel: (Runnable) -> Unit,
     private val mute: (String) -> Unit,
-    private val restore: () -> Unit
+    private val restore: () -> Unit,
+    private val watchdog: MuteWatchdog? = null
 ) {
     private class Session(val pkg: String) {
         var active = false
@@ -25,6 +26,7 @@ internal class AdSessions(
         if (alarms.isNotEmpty()) return
         val session = sessions[key] ?: if (ad) Session(pkg).also { sessions[key] = it } else return
         // Repeated updates must not restart either timer.
+        if (ad && session.active) watchdog?.arm(key)
         if (session.active == ad) {
             session.pending?.let(cancel)
             session.pending = null
@@ -37,6 +39,7 @@ internal class AdSessions(
             if (ad) {
                 val first = sessions.values.none { it.active }
                 session.active = true
+                watchdog?.arm(key)
                 if (first) mute(pkg)
             } else remove(key)
         }
@@ -50,6 +53,7 @@ internal class AdSessions(
         alarms.remove(key)
         val session = sessions.remove(key) ?: return
         session.pending?.let(cancel)
+        watchdog?.cancel(key)
         if (session.active && sessions.values.none { it.active }) restore()
     }
 
