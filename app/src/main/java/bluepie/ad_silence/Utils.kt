@@ -65,7 +65,9 @@ class Utils {
 }
 
 @Suppress("DEPRECATION")
-internal fun AudioManager.muteLocal(settings: Preference, sameRoute: () -> Boolean): (() -> Unit)? {
+internal fun AudioManager.muteLocal(
+    settings: Preference, memory: MuteMemory, sameRoute: () -> Boolean
+): (() -> Unit)? {
     val stream = AudioManager.STREAM_MUSIC
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
         // This API is reference counted. Each mute needs exactly one release.
@@ -75,16 +77,28 @@ internal fun AudioManager.muteLocal(settings: Preference, sameRoute: () -> Boole
     }
     val original = getStreamVolume(stream)
     val alreadyMuted = isStreamMute(stream)
+    // The app was killed during an ad, this mute is still ours to undo.
+    if (alreadyMuted && memory.active) return restoreLocal(memory.volume, memory.entireDevice, memory, sameRoute)
     if (alreadyMuted) {
         if (settings.isForceMuteNoCheckEnabled()) adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, 0)
         return null
     }
     val entireDevice = settings.isMuteEntireDeviceEnabled()
+    memory.save(original, entireDevice)
+    if (entireDevice) adjustVolume(AudioManager.ADJUST_MUTE, 0)
+    else adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, 0)
+    return restoreLocal(original, entireDevice, memory, sameRoute)
+}
+
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.M)
+private fun AudioManager.restoreLocal(
+    original: Int, entireDevice: Boolean, memory: MuteMemory, sameRoute: () -> Boolean
+): () -> Unit {
+    val stream = AudioManager.STREAM_MUSIC
     fun adjust(direction: Int) {
         if (entireDevice) adjustVolume(direction, 0)
         else adjustStreamVolume(stream, direction, 0)
     }
-    adjust(AudioManager.ADJUST_MUTE)
     return {
         if (entireDevice) {
             adjust(AudioManager.ADJUST_UNMUTE)
@@ -95,7 +109,17 @@ internal fun AudioManager.muteLocal(settings: Preference, sameRoute: () -> Boole
                 setStreamVolume(stream, original, 0)
             }
         }
+        if (!isStreamMute(stream)) memory.clear()
     }
+}
+
+/** Turns the sound back on if the app was killed while it was muted for an ad. */
+internal fun AudioManager.restoreAfterKill(memory: MuteMemory) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || !memory.active) return
+    if (isStreamMute(AudioManager.STREAM_MUSIC)) {
+        // The output may have changed since then, so only unmute and keep the volume as it is.
+        restoreLocal(memory.volume, memory.entireDevice, memory) { false }()
+    } else memory.clear()
 }
 
 internal fun AudioManager.isLocalMuted(): Boolean =
