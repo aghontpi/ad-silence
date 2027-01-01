@@ -12,6 +12,7 @@ class Preference(private val context: Context) {
         Context.MODE_PRIVATE
     )
 
+    internal val preferences: SharedPreferences get() = preference
 
     @Suppress("PrivatePropertyName")
     private val APP_ENABLED = "appEnabled"
