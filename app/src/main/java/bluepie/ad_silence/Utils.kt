@@ -98,5 +98,19 @@ internal fun AudioManager.muteLocal(settings: Preference, sameRoute: () -> Boole
     }
 }
 
+internal fun AudioManager.isLocalMuted(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+        isStreamMute(AudioManager.STREAM_MUSIC) || getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+
+internal fun AudioManager.sendMute(settings: Preference) {
+    if (settings.isMuteEntireDeviceEnabled()) adjustVolume(AudioManager.ADJUST_MUTE, 0)
+    else {
+        adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
+        // OnePlus refuses ADJUST_MUTE from background apps while music plays, but allows the toggle.
+        // Never toggle when the sound is already off, that would turn it on.
+        if (!isLocalMuted()) adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
+    }
+}
+
 internal fun needsVolumeRecovery(original: Int, current: Int, sameRoute: Boolean): Boolean =
     original > 0 && current == 0 && sameRoute

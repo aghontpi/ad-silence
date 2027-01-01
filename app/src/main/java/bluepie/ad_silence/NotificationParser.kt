@@ -284,8 +284,10 @@ class NotificationParser(override var appNotification: AppNotification) :
 
         if (!isAd) {
             // new add detection method https://github.com/aghontpi/ad-silence/issues/63
+            // Spotify also puts the playlist name here, so "My Spotify Mix" must not count as an ad
+            // https://github.com/aghontpi/ad-silence/issues/366
             this.appNotification.notification.extras?.get("android.subText").toString().run {
-                if (this.contains(spotifyAdText) || this == spotifyAdText) {
+                if (this.trim() == spotifyAdText) {
                     Log.v(TAG, "[new detection][spotify] detected subTxt: '${this}'")
                     matchedText = this;
                     isAd = true
@@ -311,11 +313,15 @@ class NotificationParser(override var appNotification: AppNotification) :
             listOf(
                 this.appNotification.notification.extras?.get("android.subText"),
                 this.appNotification.notification.extras?.get("android.title"),
-                this.appNotification.notification.extras?.get("android.text")
-            ).forEach { diffTypeString ->
+                this.appNotification.notification.extras?.get("android.text"),
+                this.appNotification.notification.extras?.get(Notification.EXTRA_BIG_TEXT)
+            ).forEachIndexed { index, diffTypeString ->
+                // a playlist (subText) or song (title) can have the word Spotify in its name
+                val isSongOrPlaylist = index < 2
                 val songString = diffTypeString.toString();
                 if (songString != "null" && songString is String && !isAd) {
                     val isMatchFound = appNotification.adString()
+                        .filterNot { isSongOrPlaylist && it == spotifyAdText }
                         .filter { songString.contains(it, ignoreCase = true) }
                     if (isMatchFound.isNotEmpty() && !isAd) {
                         Log.v(
@@ -331,6 +337,14 @@ class NotificationParser(override var appNotification: AppNotification) :
             }
 
 
+        }
+
+        if (!isAd && this.appNotification.notification.extras?.get("android.title")?.toString().isNullOrBlank()) {
+            // no title in the notification, check the track name from the player itself
+            appNotification.spotifyMetadataMatch(appNotification.adString())?.let {
+                matchedText = it
+                isAd = true
+            }
         }
 
         return isAd
