@@ -30,6 +30,7 @@ class SpotifyDetectionTest {
     private val service = Robolectric.buildService(NotificationListener::class.java)
     private lateinit var listener: NotificationListener
     private lateinit var audio: AudioManager
+    private val playerSession by lazy { MediaSession(listener, "player") }
     private val muted get() = audio.isStreamMute(AudioManager.STREAM_MUSIC)
 
     @Before fun create() {
@@ -42,6 +43,8 @@ class SpotifyDetectionTest {
         audio = listener.getSystemService(Context.AUDIO_SERVICE) as AudioManager
         audio.setStreamVolume(AudioManager.STREAM_MUSIC, 3, 0)
         PlayerSession.title = null
+        PlayerSession.artist = null
+        PlayerSession.callback = null
         PlayerSession.owner = "com.spotify.music"
         PlayerSession.state = PlaybackState.STATE_PLAYING
     }
@@ -57,7 +60,7 @@ class SpotifyDetectionTest {
             .setContentTitle(title).setContentText(artist).setSubText(playlist).build()
         expanded?.let { notification.extras.putCharSequence(Notification.EXTRA_BIG_TEXT, it) }
         if (session) notification.extras.putParcelable(
-            Notification.EXTRA_MEDIA_SESSION, MediaSession(listener, "player").sessionToken)
+            Notification.EXTRA_MEDIA_SESSION, playerSession.sessionToken)
         return StatusBarNotification("com.spotify.music", "com.spotify.music", 1, null, 1000, 1, 0,
             notification, Process.myUserHandle(), 0L).also(listener::onNotificationPosted)
     }
@@ -150,17 +153,101 @@ class SpotifyDetectionTest {
         assertFalse(muted)
     }
 
+    private fun player(title: String, artist: String, state: Int = PlaybackState.STATE_PLAYING) {
+        PlayerSession.title = title
+        PlayerSession.artist = artist
+        PlayerSession.state = state
+        PlayerSession.callback?.onMetadataChanged(null)
+    }
+
+    /** Seen on a phone: the song started, but Android dropped Spotify's last notification update. */
+    @Test @Config(shadows = [PlayerSession::class])
+    fun soundReturnsWhenTheSongUpdateIsDropped() {
+        player("Spotify", "Advertisement • 2 of 2")
+        spotify("Brand", "Advertisement • 2 of 2", session = true)
+        assertTrue(muted)
+        player("Song", "Artist")
+        spotify("Brand", "Advertisement • 2 of 2", session = true)
+        advance()
+        assertFalse(muted)
+        spotify("Brand", "Advertisement • 2 of 2", session = true)
+        assertFalse("the old ad text must not mute the song", muted)
+    }
+
+    @Test @Config(shadows = [PlayerSession::class])
+    fun adIsMutedWhenItsUpdateIsDropped() {
+        player("Song", "Artist")
+        spotify("Song", "Artist", session = true)
+        player("Spotify", "Advertisement • 1 of 2")
+        assertTrue(muted)
+        spotify("Song", "Artist", session = true)
+        advance()
+        assertTrue("the old song text must not unmute the ad", muted)
+        player("Spotify", "Advertisement • 2 of 2")
+        advance()
+        assertTrue(muted)
+        player("Next song", "Artist")
+        advance()
+        assertFalse(muted)
+    }
+
+    @Test @Config(shadows = [PlayerSession::class])
+    fun sameAdIsMutedAgainInTheNextBreak() {
+        repeat(2) {
+            player("Spotify", "Advertisement")
+            spotify("Brand", "Advertisement", session = true)
+            assertTrue(muted)
+            player("Song", "Artist")
+            advance()
+            assertFalse(muted)
+        }
+    }
+
+    @Test @Config(shadows = [PlayerSession::class])
+    fun adNamedOnlyByTheNotificationStaysMuted() {
+        player("Brand", "Brand")
+        spotify("Brand", "Advertisement", session = true)
+        player("Brand", "Brand")
+        advance()
+        assertTrue(muted)
+    }
+
+    @Test @Config(shadows = [PlayerSession::class])
+    fun playerIsIgnoredWhenTheAppIsOff() {
+        player("Song", "Artist")
+        spotify("Song", "Artist", session = true)
+        Preference(listener).setEnabled(false)
+        player("Spotify", "Advertisement")
+        assertFalse(muted)
+    }
+
+    @Test fun onlyAnAdLabelAsArtistCounts() {
+        val words = listOf("Advertisement", "Spotify")
+        assertTrue(isAdLabel(words, listOf("Advertisement • 1 of 2")))
+        assertTrue(isAdLabel(words, listOf(null, "advertisement")))
+        assertFalse(isAdLabel(words, listOf("The Advertisement Band", "Spotify", null)))
+    }
+
     /** What the player reports about the current track. */
     @Implements(MediaController::class)
     class PlayerSession {
         @Implementation fun getPackageName(): String = owner
         @Implementation fun getPlaybackState(): PlaybackState =
             PlaybackState.Builder().setState(state, 0, 1f).build()
-        @Implementation fun getMetadata(): MediaMetadata =
-            MediaMetadata.Builder().putString(MediaMetadata.METADATA_KEY_TITLE, title).build()
+        @Implementation fun getMetadata(): MediaMetadata = MediaMetadata.Builder()
+            .putString(MediaMetadata.METADATA_KEY_TITLE, title)
+            .putString(MediaMetadata.METADATA_KEY_ARTIST, artist).build()
+        @Implementation fun registerCallback(callback: MediaController.Callback, handler: android.os.Handler?) {
+            PlayerSession.callback = callback
+        }
+        @Implementation fun unregisterCallback(callback: MediaController.Callback) {
+            PlayerSession.callback = null
+        }
 
         companion object {
             var title: String? = null
+            var artist: String? = null
+            var callback: MediaController.Callback? = null
             var owner = ""
             var state = 0
         }

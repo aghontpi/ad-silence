@@ -27,6 +27,7 @@ class NotificationListener : NotificationListenerService() {
         { task, delay -> handler.postDelayed(task, delay) },
         { handler.removeCallbacks(it) }, ::muteOutput, ::restoreOutput, watchdog, ::muteAgain
     )
+    private val player = PlayerWatch(handler, ::playerChanged)
     private var restoreVolume: (() -> Unit)? = null
     private var localMute = false
     private val checkToken = Any()
@@ -193,6 +194,7 @@ class NotificationListener : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        player.stop()
         sessions.disconnect()
         super.onListenerDisconnected()
         Log.v(TAG, "notification listener disconnected")
@@ -212,6 +214,7 @@ class NotificationListener : NotificationListenerService() {
 
     override fun onDestroy() {
         settings.preferences.unregisterOnSharedPreferenceChangeListener(settingsListener)
+        player.stop()
         handler.removeCallbacksAndMessages(null)
         sessions.disconnect()
         super.onDestroy()
@@ -245,8 +248,13 @@ class NotificationListener : NotificationListenerService() {
 
     override fun onNotificationRemoved(sbn: StatusBarNotification?) {
         sbn ?: return
-        if (Looper.myLooper() == handler.looper) sessions.remove(sbn.key)
-        else handler.post { sessions.remove(sbn.key) }
+        if (Looper.myLooper() == handler.looper) removeNotification(sbn.key)
+        else handler.post { removeNotification(sbn.key) }
+    }
+
+    private fun removeNotification(key: String) {
+        player.stop(key)
+        sessions.remove(key)
     }
 
     private fun processNotification(sbn: StatusBarNotification) {
@@ -258,10 +266,26 @@ class NotificationListener : NotificationListenerService() {
         val type = app.getApp()
         if (!settings.isAppConfigured(type, pkg)) return
         val parser = NotificationParser(app)
-        val ad = parser.isAd()
+        val notificationAd = parser.isAd()
         if (settings.isDebugLogEnabled()) parser.lastLogEntry?.let(LogManager::addLog)
+        val ad = if (followsPlayer(pkg)) player.check(sbn.key, app, notificationAd) else notificationAd
         val delay = if (ad) 0L else Utils().getUnmuteDelay(type, pkg, settings)
         sessions.update(sbn.key, pkg, ad, delay)
+    }
+
+    private fun followsPlayer(pkg: String) = applicationContext.preloadedApp(pkg).let {
+        it == SupportedApps.SPOTIFY || it == SupportedApps.SPOTIFY_LITE
+    }
+
+    /** The player moved to an ad or a song, the notification may be late or never come. */
+    private fun playerChanged(key: String, pkg: String, ad: Boolean) {
+        val type = applicationContext.preloadedApp(pkg)
+        if (!settings.isEnabled() || !settings.isAppConfigured(type, pkg)) return
+        if (settings.isDebugLogEnabled()) {
+            LogManager.addLog(LogEntry(pkg, System.currentTimeMillis(), ad,
+                if (ad) "Ad started" else "Ad finished", "Reported by the player", "Player"))
+        }
+        sessions.update(key, pkg, ad, if (ad) 0L else Utils().getUnmuteDelay(type, pkg, settings))
     }
 
     private fun muteOutput(pkg: String) {
@@ -293,7 +317,7 @@ class NotificationListener : NotificationListenerService() {
         if (restoreVolume == null) muteOutput(pkg) else if (localMute) checkMute(0)
     }
 
-    /** Android 17 can ignore a mute without any error, so check that the sound is really off. */
+    /** Some phones refuse a mute without any error, so check that the sound is really off. */
     private fun checkMute(attempt: Int) {
         handler.removeCallbacksAndMessages(checkToken)
         if (restoreVolume == null || !localMute) return
@@ -310,7 +334,7 @@ class NotificationListener : NotificationListenerService() {
                 android.os.SystemClock.uptimeMillis() + CHECK_DELAYS[attempt])
         } else if (settings.isDebugLogEnabled()) {
             LogManager.addLifecycleLog(LogEntry("AdSilence", System.currentTimeMillis(), true,
-                "Mute Blocked", "Ad detected, but Android did not turn the sound off", "Error"))
+                "Mute Blocked", "Ad detected, but the phone did not turn the sound off", "Error"))
         }
     }
 
