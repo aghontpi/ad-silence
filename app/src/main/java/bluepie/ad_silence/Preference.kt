@@ -2,6 +2,7 @@ package bluepie.ad_silence
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.util.Log
 import androidx.core.content.edit
 
@@ -13,6 +14,9 @@ class Preference(private val context: Context) {
     )
 
     internal val preferences: SharedPreferences get() = preference
+
+    /** Android 17 ignores volume changes from the background unless a foreground service is running. */
+    fun needsForegroundService() = isNotificationsEnabled() || Build.VERSION.SDK_INT >= 37
 
     @Suppress("PrivatePropertyName")
     private val APP_ENABLED = "appEnabled"

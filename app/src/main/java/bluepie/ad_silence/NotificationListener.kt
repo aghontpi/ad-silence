@@ -25,9 +25,11 @@ class NotificationListener : NotificationListenerService() {
 
     private val sessions = AdSessions(
         { task, delay -> handler.postDelayed(task, delay) },
-        { handler.removeCallbacks(it) }, ::muteOutput, ::restoreOutput, watchdog
+        { handler.removeCallbacks(it) }, ::muteOutput, ::restoreOutput, watchdog, ::muteAgain
     )
     private var restoreVolume: (() -> Unit)? = null
+    private var localMute = false
+    private val checkToken = Any()
     private lateinit var settings: Preference
     private val settingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         sessions.clear { pkg ->
@@ -91,7 +93,7 @@ class NotificationListener : NotificationListenerService() {
                     subText = "Lifecycle Event"
                 ))
             }
-            stopForeground(true)
+            if (!preference.isEnabled() || !preference.needsForegroundService()) stopForeground(true)
         } else if (intent?.action == "START_SERVICE") {
             Log.v(TAG, "Service received START_SERVICE. Starting foreground.")
             if (preference.isDebugLogEnabled()) {
@@ -104,7 +106,7 @@ class NotificationListener : NotificationListenerService() {
                     subText = "Lifecycle Event"
                 ))
             }
-            if (preference.isEnabled() && preference.isNotificationsEnabled()) {
+            if (preference.isEnabled() && preference.needsForegroundService()) {
                 appNotificationHelper?.getNotificationBuilder("adSilence, service started")?.run {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         startForeground(NOTIFICATION_ID, this.build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -127,7 +129,7 @@ class NotificationListener : NotificationListenerService() {
                 ))
             }
 
-            if (preference.isEnabled() && preference.isNotificationsEnabled()) {
+            if (preference.isEnabled() && preference.needsForegroundService()) {
                 appNotificationHelper?.getNotificationBuilder("adSilence, service started")?.run {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         startForeground(NOTIFICATION_ID, this.build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -154,12 +156,16 @@ class NotificationListener : NotificationListenerService() {
             return
         }
         val preference = Preference(applicationContext)
-        if (preference.isEnabled() && preference.isNotificationsEnabled()) {
+        if (preference.isEnabled() && preference.needsForegroundService()) {
             appNotificationHelper?.updateNotification("AdSilence, listening for ads")?.run {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    startForeground(NOTIFICATION_ID, this, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-                } else {
-                    startForeground(NOTIFICATION_ID, this) // persistent notification
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        startForeground(NOTIFICATION_ID, this, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+                    } else {
+                        startForeground(NOTIFICATION_ID, this) // persistent notification
+                    }
+                } catch (e: IllegalStateException) {
+                    Log.e(TAG, "Could not start the foreground service, Android 17 will ignore mutes", e)
                 }
             }
         }
@@ -272,13 +278,44 @@ class NotificationListener : NotificationListenerService() {
                     route != null && route == router?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
                 }
             }
-            if (restoreVolume != null) reportAudio(true)
+            localMute = !remote && controller == null
+            if (restoreVolume != null) {
+                reportAudio(true)
+                checkMute(0)
+            }
         } catch (e: RuntimeException) {
             Log.e(TAG, "Could not mute output", e)
         }
     }
 
+    /** The player sent the ad again. Mute again in case the first mute was ignored or undone. */
+    private fun muteAgain(pkg: String) {
+        if (restoreVolume == null) muteOutput(pkg) else if (localMute) checkMute(0)
+    }
+
+    /** Android 17 can ignore a mute without any error, so check that the sound is really off. */
+    private fun checkMute(attempt: Int) {
+        handler.removeCallbacksAndMessages(checkToken)
+        if (restoreVolume == null || !localMute) return
+        if (audioManager?.isLocalMuted() != false) return
+        Log.w(TAG, "The sound is still on, muting again")
+        try {
+            audioManager?.sendMute(settings)
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Could not mute output", e)
+        }
+        if (audioManager?.isLocalMuted() != false) return
+        if (attempt < CHECK_DELAYS.size) {
+            handler.postAtTime({ checkMute(attempt + 1) }, checkToken,
+                android.os.SystemClock.uptimeMillis() + CHECK_DELAYS[attempt])
+        } else if (settings.isDebugLogEnabled()) {
+            LogManager.addLifecycleLog(LogEntry("AdSilence", System.currentTimeMillis(), true,
+                "Mute Blocked", "Ad detected, but Android did not turn the sound off", "Error"))
+        }
+    }
+
     private fun restoreOutput() {
+        handler.removeCallbacksAndMessages(checkToken)
         val restore = restoreVolume ?: return
         restoreVolume = null
         try {
@@ -295,10 +332,11 @@ class NotificationListener : NotificationListenerService() {
             LogManager.addLifecycleLog(LogEntry("AdSilence", System.currentTimeMillis(), muted,
                 if (muted) "Muted" else "Unmuted", status, "Action"))
         }
-        if (settings.isEnabled() && settings.isNotificationsEnabled()) appNotificationHelper?.updateNotification(status)
+        if (settings.isEnabled() && settings.needsForegroundService()) appNotificationHelper?.updateNotification(status)
     }
 
     companion object {
+        private val CHECK_DELAYS = longArrayOf(250, 1000, 3000)
         @Volatile var startTime: Long = 0
         @Volatile var instance: NotificationListener? = null
     }

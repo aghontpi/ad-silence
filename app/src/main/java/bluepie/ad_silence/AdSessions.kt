@@ -6,7 +6,8 @@ internal class AdSessions(
     private val cancel: (Runnable) -> Unit,
     private val mute: (String) -> Unit,
     private val restore: () -> Unit,
-    private val watchdog: MuteWatchdog? = null
+    private val watchdog: MuteWatchdog? = null,
+    private val muteAgain: (String) -> Unit = {}
 ) {
     private class Session(val pkg: String) {
         var active = false
@@ -26,7 +27,10 @@ internal class AdSessions(
         if (alarms.isNotEmpty()) return
         val session = sessions[key] ?: if (ad) Session(pkg).also { sessions[key] = it } else return
         // Repeated updates must not restart either timer.
-        if (ad && session.active) watchdog?.arm(key)
+        if (ad && session.active) {
+            watchdog?.arm(key)
+            muteAgain(pkg)
+        }
         if (session.active == ad) {
             session.pending?.let(cancel)
             session.pending = null
