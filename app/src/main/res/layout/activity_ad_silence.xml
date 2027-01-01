@@ -214,6 +214,15 @@
             android:textColor="?android:attr/textColorPrimary" />
 
         <Button
+            android:id="@+id/background_activity_btn"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_button_rounded"
+            android:text="@string/background_activity"
+            android:textColor="?android:attr/textColorPrimary" />
+
+        <Button
             android:id="@+id/miui_autostart_btn"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
