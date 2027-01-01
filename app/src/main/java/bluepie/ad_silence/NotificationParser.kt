@@ -17,20 +17,21 @@ data class AppNotification(
     val packageName: String,
 )
 
-fun AppNotification.getPreloadedAppType(): SupportedApps {
+fun Context.preloadedApp(packageName: String): SupportedApps {
     return when (packageName) {
-        context.getString(R.string.accuradio_pkg_name) -> SupportedApps.ACCURADIO
-        context.getString(R.string.spotify_package_name) -> SupportedApps.SPOTIFY
-        context.getString(R.string.tidal_package_name) -> SupportedApps.TIDAL
-        context.getString(R.string.spotify_lite_package_name) -> SupportedApps.SPOTIFY_LITE
-        context.getString(R.string.pandora_package_name) -> SupportedApps.PANDORA
-        context.getString(R.string.liveOne_package_name) -> SupportedApps.LiveOne
-        context.getString(R.string.soundcloud_package_name) -> SupportedApps.Soundcloud
-        context.getString(R.string.jio_saavn_pkg_name) -> SupportedApps.JIO_SAAVN
+        getString(R.string.accuradio_pkg_name) -> SupportedApps.ACCURADIO
+        getString(R.string.spotify_package_name) -> SupportedApps.SPOTIFY
+        getString(R.string.tidal_package_name) -> SupportedApps.TIDAL
+        getString(R.string.spotify_lite_package_name) -> SupportedApps.SPOTIFY_LITE
+        getString(R.string.pandora_package_name) -> SupportedApps.PANDORA
+        getString(R.string.liveOne_package_name) -> SupportedApps.LiveOne
+        getString(R.string.soundcloud_package_name) -> SupportedApps.Soundcloud
+        getString(R.string.jio_saavn_pkg_name) -> SupportedApps.JIO_SAAVN
         else -> SupportedApps.INVALID
     }
 }
 
+fun AppNotification.getPreloadedAppType(): SupportedApps = context.preloadedApp(packageName)
 
 fun AppNotification.getApp(): SupportedApps {
     val preloadedAppType = getPreloadedAppType()
