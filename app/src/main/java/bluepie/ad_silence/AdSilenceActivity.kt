@@ -166,6 +166,7 @@ class AdSilenceActivity : Activity() {
                 false -> {
                     findViewById<TextView>(R.id.status_subtitle)?.text =
                         getString(R.string.app_status_permission_not_granted)
+                    this.text = getString(R.string.grant_permission_button)
                     this.isEnabled = true
                     this.setOnClickListener {
                         Log.v(TAG, "Opening Notification Settings")

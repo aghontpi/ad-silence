@@ -10,7 +10,7 @@
     <string name="grant_notification_posting_permission_text_view">Android 13 e versioni successive richiedono l\'autorizzazione alla pubblicazione delle notifiche</string>
     <string name="app_status">Abilita (muta gli annunci)</string>
     <string name="about">Informazioni</string>
-    <string name="select_apps">seleziona le app</string>
+    <string name="select_apps">Seleziona le app</string>
     <string name="about_window_text">\"Ad-silence\" silenzia la pubblicità su Accuradio, Spotify, Spotify-Lite, Tidal, Pandora, Soundcloud e qualsiasi app configurata dall\'utente. Funziona utilizzando le notifiche inviate da queste app. Vengono utilizzate solo le notifiche di queste app per l\'identificazione, le quali vengono immediatamente scartate. Questa app è OpenSource; puoi controllare il codice sorgente su GitHub: <![CDATA[<a href="https://github.com/aghontpi/ad-silence/">https://github.com/aghontpi/ad-silence/</a>]]>
         <![CDATA[<br/><br/>]]>
 
@@ -97,8 +97,8 @@
     <string name="background_activity_important">Importante: alcuni telefoni fermano Ad-silence quando lo schermo è spento. Consenti l\'attività in background per continuare a silenziare gli annunci.</string>
     <string name="background_activity_message">Alcuni telefoni fermano Ad-silence quando lo schermo è spento, quindi gli annunci non vengono silenziati.\n\nNella schermata successiva, apri l\'opzione della batteria e scegli \'Consenti attività in background\', \'Senza limitazioni\' o \'Nessuna restrizione\'. Il nome cambia da telefono a telefono.</string>
     <string name="background_activity_open_failed">Impossibile aprire le impostazioni. Apri Impostazioni, poi App, poi Ad-silence.</string>
-    <string name="mute_delay">Ritardo silenzio (ms)</string>
+    <string name="mute_delay">Ritardo muto (ms)</string>
     <string name="mute_delay_help">Attende la dissolvenza. 0 silenzia subito, massimo 60000.</string>
-    <string name="unmute_delay">Ritardo audio (ms)</string>
+    <string name="unmute_delay">Ritardo riattivazione (ms)</string>
     <string name="unmute_delay_help">Attende dopo l’annuncio. 0 riattiva subito.</string>
 </resources>

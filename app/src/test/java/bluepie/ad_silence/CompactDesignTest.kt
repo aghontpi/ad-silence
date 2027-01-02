@@ -83,6 +83,8 @@ class CompactDesignTest {
         access(false)
         controller.pause().resume()
         ids.forEach { assertEquals(View.VISIBLE, activity.findViewById<View>(it).visibility) }
+        assertEquals(activity.getString(R.string.grant_permission_button),
+            activity.findViewById<Button>(R.id.grant_permission).text.toString())
         assertEquals(View.GONE, activity.findViewById<View>(R.id.app_controls_container).visibility)
     }
 
