@@ -19,6 +19,7 @@ internal object ListenerHealth {
         !checkNotificationListenerPermission(context) -> R.string.app_status_permission_not_granted
         !Preference(context).isEnabled() -> R.string.listener_disabled
         !connected -> R.string.listener_waiting
+        MutePause(Preference(context)).active -> R.string.paused
         else -> R.string.listener_ready
     }
 }

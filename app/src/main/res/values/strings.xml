@@ -166,4 +166,8 @@
     <string name="diag_error">Audio or status update failed</string>
     <string name="diag_blocked">The phone did not turn the sound off</string>
     <string name="diag_unmute_blocked">The phone did not turn the sound back on</string>
+    <string name="pause">Pause muting</string>
+    <string name="paused">Muting paused</string>
+    <string name="pause_minutes">%1$d minutes</string>
+    <string name="resume_now">Resume now · paused until %1$s</string>
 </resources>

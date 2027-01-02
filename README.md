@@ -21,6 +21,7 @@
 - Mute ads on `Accuradio`, `Spotify` (full & lite versions), `Pandora`, `Soundcloud` or **`Any app` with custom App Option**
 - Minimal UI, Lightweight & App size **less than 150KB**
 - Turn it on or off from the **Quick Settings** panel
+- **Pause muting** for 5, 15 or 30 minutes, it comes back by itself
 - **Diagnostics** shows why an ad was or was not muted, with a report you can copy into an issue
 - Debug log directly integrated in the app to help with easier debugging
 - Supports casting (google chromecast..etc) 
@@ -95,6 +96,14 @@ Wiki: https://github.com/aghontpi/ad-silence/wiki/Quick-Settings
 
 <p>
 <img src="./sample/quick_settings.png" alt="Ad-silence button in Quick Settings" height="auto" width="480px"/>
+</p>
+
+## Pause muting
+
+From v0.8.2, tap **Pause muting** in the app and choose `5 minutes`, `15 minutes` or `30 minutes`. Ads are heard until the time is over, then muting comes back by itself. To end the pause earlier, tap **Resume now** or the Quick Settings button.
+
+<p>
+<img src="./sample/pause.png" alt="Pause muting choices" height="160px" width="auto"/>
 </p>
 
 ## Allow background activity

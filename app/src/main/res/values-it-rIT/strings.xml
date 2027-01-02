@@ -127,4 +127,8 @@
     <string name="diag_error">Errore audio o di aggiornamento dello stato</string>
     <string name="diag_blocked">Il telefono non ha disattivato l’audio</string>
     <string name="diag_unmute_blocked">Il telefono non ha riattivato l’audio</string>
+    <string name="pause">Sospendi silenziamento</string>
+    <string name="paused">Silenziamento sospeso</string>
+    <string name="pause_minutes">%1$d minuti</string>
+    <string name="resume_now">Riprendi ora · pausa fino alle %1$s</string>
 </resources>

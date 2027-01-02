@@ -9,7 +9,7 @@ import android.service.quicksettings.TileService
 import android.util.Log
 import androidx.annotation.RequiresApi
 
-/** Turns Ad-silence on and off from the Quick Settings panel (#345). */
+/** Turns Ad-silence on and off from the Quick Settings panel (#345), or ends a pause. */
 @RequiresApi(Build.VERSION_CODES.N)
 class AdSilenceTile : TileService() {
     override fun onStartListening() {
@@ -19,7 +19,11 @@ class AdSilenceTile : TileService() {
 
     override fun onClick() {
         super.onClick()
-        if (checkNotificationListenerPermission(this)) turn(!Preference(applicationContext).isEnabled())
+        val settings = Preference(applicationContext)
+        val pause = MutePause(settings)
+        if (checkNotificationListenerPermission(this)) {
+            if (settings.isEnabled() && pause.active) pause.set(0) else turn(!settings.isEnabled())
+        }
         refresh()
     }
 
@@ -42,10 +46,15 @@ class AdSilenceTile : TileService() {
     }
 
     private fun refresh() {
+        val settings = Preference(applicationContext)
+        val paused = settings.isEnabled() && MutePause(settings).active
         qsTile?.apply {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                subtitle = if (paused) getString(R.string.paused) else null
+            }
             state = when {
                 !checkNotificationListenerPermission(this@AdSilenceTile) -> Tile.STATE_UNAVAILABLE
-                Preference(applicationContext).isEnabled() -> Tile.STATE_ACTIVE
+                settings.isEnabled() && !paused -> Tile.STATE_ACTIVE
                 else -> Tile.STATE_INACTIVE
             }
             updateTile()
