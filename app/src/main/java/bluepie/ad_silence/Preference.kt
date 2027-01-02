@@ -295,6 +295,19 @@ class Preference(private val context: Context) {
 
     private fun saveCustomApps(apps: List<CustomApp>) {
         cachedCustomApps = apps
+        preference.edit { putString(CUSTOM_APPS, toJson(apps).toString()).commit() }
+    }
+
+    /** Replaces all app rules at once, so a playing ad is only checked against the complete new rules. */
+    internal fun replaceRules(switches: Map<String, Boolean>, apps: List<CustomApp>) {
+        cachedCustomApps = apps
+        preference.edit(commit = true) {
+            switches.forEach { (app, on) -> putBoolean(app, on) }
+            putString(CUSTOM_APPS, toJson(apps).toString())
+        }
+    }
+
+    internal fun toJson(apps: List<CustomApp>): org.json.JSONArray {
         val jsonArray = org.json.JSONArray()
         apps.forEach { app ->
             val jsonObject = org.json.JSONObject()
@@ -308,7 +321,7 @@ class Preference(private val context: Context) {
             jsonObject.put("muteDelay", app.muteDelay)
             jsonArray.put(jsonObject)
         }
-        preference.edit { putString(CUSTOM_APPS, jsonArray.toString()).commit() }
+        return jsonArray
     }
 }
 

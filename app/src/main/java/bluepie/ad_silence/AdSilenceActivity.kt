@@ -59,6 +59,7 @@ class AdSilenceActivity : Activity() {
         configureMiuiAutostartButton()
         findViewById<Button>(R.id.background_activity_btn)?.setOnClickListener { showBackgroundActivityDialog() }
         findViewById<Button>(R.id.pause).setOnClickListener { MutePause(Preference(this)).choose(this) }
+        findViewById<Button>(R.id.transfer).setOnClickListener { transfer.choose(this) }
         findViewById<Button>(R.id.statistics).setOnClickListener {
             (NotificationListener.instance?.statistics ?: MuteStatistics(this)).show(this)
         }
@@ -70,6 +71,14 @@ class AdSilenceActivity : Activity() {
             else startActivity(Intent(getString(R.string.notification_listener_settings_intent)))
             Toast.makeText(this, R.string.reconnect_hint, Toast.LENGTH_LONG).show()
         }
+    }
+
+    private val transfer by lazy { ConfigurationTransfer(Preference(applicationContext)) }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val backup = requestCode == ConfigurationTransfer.EXPORT || requestCode == ConfigurationTransfer.IMPORT
+        if (backup && resultCode == RESULT_OK) data?.data?.let { transfer.handle(this, requestCode, it) }
     }
 
     private val showReconnect = Runnable { findViewById<View>(R.id.reconnect).visibility = View.VISIBLE }
