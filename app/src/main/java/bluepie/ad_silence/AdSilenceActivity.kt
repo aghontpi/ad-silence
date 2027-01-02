@@ -70,6 +70,14 @@ class AdSilenceActivity : Activity() {
         checkAndPromptForMiuiAutostart()
     }
 
+    /** The Quick Settings tile may have turned the app on or off while it was open. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && checkNotificationListenerPermission(applicationContext)) {
+            findViewById<Switch>(R.id.status_toggle)?.isChecked = Preference(applicationContext).isEnabled()
+        }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         if (debugLogDialog != null && debugLogDialog!!.isShowing) {
