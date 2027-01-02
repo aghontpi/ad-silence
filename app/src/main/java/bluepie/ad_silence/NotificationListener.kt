@@ -36,7 +36,34 @@ class NotificationListener : NotificationListenerService() {
     private lateinit var settings: Preference
     private lateinit var memory: MuteMemory
     private lateinit var castMemory: CastMemory
-    private val settingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
+    private val pause by lazy { MutePause(settings) }
+    private val pauseTask = Runnable { updatePause() }
+
+    /** Brings the sound back when a pause starts, and looks for a playing ad when it ends. */
+    private fun updatePause() {
+        handler.removeCallbacks(pauseTask)
+        val listening = ListenerHealth.connected && settings.isEnabled()
+        if (pause.active) {
+            player.stop()
+            sessions.clear()
+            handler.postDelayed(pauseTask, pause.remaining)
+        }
+        if (listening && settings.needsForegroundService()) {
+            try {
+                appNotificationHelper?.updateNotification(statusText())
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Notification permission revoked", e)
+            }
+        }
+        if (listening && !pause.active) inspectActive()
+        ListenerHealth.refresh()
+    }
+
+    private fun statusText(otherwise: String = "AdSilence, listening for ads") =
+        if (pause.active) getString(R.string.paused) else otherwise
+
+    private val settingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == MutePause.KEY) updatePause()
         sessions.clear { pkg ->
             val type = applicationContext.preloadedApp(pkg)
             settings.isEnabled() && settings.isAppConfigured(
@@ -55,6 +82,7 @@ class NotificationListener : NotificationListenerService() {
         memory = MuteMemory(applicationContext)
         castMemory = CastMemory(applicationContext)
         settings.preferences.registerOnSharedPreferenceChangeListener(settingsListener)
+        if (pause.active) updatePause()
 
         Log.v(TAG, "listener created")
         if (Preference(applicationContext).isDebugLogEnabled()) {
@@ -114,7 +142,7 @@ class NotificationListener : NotificationListenerService() {
                 ))
             }
             if (preference.isEnabled() && preference.needsForegroundService()) {
-                appNotificationHelper?.getNotificationBuilder("adSilence, service started")?.run {
+                appNotificationHelper?.getNotificationBuilder(statusText("adSilence, service started"))?.run {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         startForeground(NOTIFICATION_ID, this.build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
                     } else {
@@ -137,7 +165,7 @@ class NotificationListener : NotificationListenerService() {
             }
 
             if (preference.isEnabled() && preference.needsForegroundService()) {
-                appNotificationHelper?.getNotificationBuilder("adSilence, service started")?.run {
+                appNotificationHelper?.getNotificationBuilder(statusText("adSilence, service started"))?.run {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         startForeground(NOTIFICATION_ID, this.build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
                     } else {
@@ -169,7 +197,7 @@ class NotificationListener : NotificationListenerService() {
         ListenerHealth.connected = true
         val preference = Preference(applicationContext)
         if (preference.isEnabled() && preference.needsForegroundService()) {
-            appNotificationHelper?.updateNotification("AdSilence, listening for ads")?.run {
+            appNotificationHelper?.updateNotification(statusText())?.run {
                 try {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         startForeground(NOTIFICATION_ID, this, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
@@ -181,15 +209,7 @@ class NotificationListener : NotificationListenerService() {
                 }
             }
         }
-        val active = try {
-            activeNotifications.orEmpty()
-        } catch (e: SecurityException) {
-            Log.w(TAG, "Notification access revoked during connection", e)
-            ListenerHealth.connected = false
-            return
-        }
-        active.filter { it.isRingingAlarm() }.forEach { sessions.alarm(it.key, true) }
-        active.forEach { processNotification(it, old = true) }
+        if (!inspectActive()) return
         if (restoreVolume == null) restoreAfterKill()
         Log.v(TAG, "notification listener connected")
         if (preference.isDebugLogEnabled()) {
@@ -204,6 +224,20 @@ class NotificationListener : NotificationListenerService() {
                 )
             )
         }
+    }
+
+    /** Looks at the notifications that are already there. Returns false without access to them. */
+    private fun inspectActive(): Boolean {
+        val active = try {
+            activeNotifications.orEmpty()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Notification access revoked during connection", e)
+            ListenerHealth.connected = false
+            return false
+        }
+        active.filter { it.isRingingAlarm() }.forEach { sessions.alarm(it.key, true) }
+        active.forEach { processNotification(it, old = true) }
+        return true
     }
 
     override fun onListenerDisconnected() {
@@ -287,6 +321,10 @@ class NotificationListener : NotificationListenerService() {
         val parser = NotificationParser(app)
         val notificationAd = parser.isAd()
         if (settings.isDebugLogEnabled()) parser.lastLogEntry?.let(LogManager::addLog)
+        if (pause.active) {
+            diagnostics.record(R.string.paused, pkg)
+            return
+        }
         val ad = if (followsPlayer(pkg)) player.check(sbn.key, app, notificationAd, old) else notificationAd
         update(sbn.key, pkg, ad, delayFor(type, pkg, ad))
     }
@@ -311,7 +349,7 @@ class NotificationListener : NotificationListenerService() {
     /** The player moved to an ad or a song, the notification may be late or never come. */
     private fun playerChanged(key: String, pkg: String, ad: Boolean) {
         val type = applicationContext.preloadedApp(pkg)
-        if (!settings.isEnabled() || !settings.isAppConfigured(type, pkg)) return
+        if (!settings.isEnabled() || pause.active || !settings.isAppConfigured(type, pkg)) return
         if (settings.isDebugLogEnabled()) {
             LogManager.addLog(LogEntry(pkg, System.currentTimeMillis(), ad,
                 if (ad) "Ad started" else "Ad finished", "Reported by the player", "Player"))

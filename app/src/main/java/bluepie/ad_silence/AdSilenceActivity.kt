@@ -58,6 +58,7 @@ class AdSilenceActivity : Activity() {
         updatePermissionGatedUi()
         configureMiuiAutostartButton()
         findViewById<Button>(R.id.background_activity_btn)?.setOnClickListener { showBackgroundActivityDialog() }
+        findViewById<Button>(R.id.pause).setOnClickListener { MutePause(Preference(this)).choose(this) }
         findViewById<Button>(R.id.diagnostics).setOnClickListener {
             (NotificationListener.instance?.diagnostics ?: Diagnostics()).show(this)
         }
@@ -73,6 +74,10 @@ class AdSilenceActivity : Activity() {
     private val refreshHealth: () -> Unit = {
         val status = ListenerHealth.status(this)
         findViewById<TextView>(R.id.status_subtitle).setText(status)
+        findViewById<Button>(R.id.pause).run {
+            isEnabled = status == R.string.listener_ready || status == R.string.paused
+            text = MutePause(Preference(this@AdSilenceActivity)).label(this@AdSilenceActivity)
+        }
         // Connecting takes a moment after the app starts, so only offer this when it does not come.
         autostartHandler.removeCallbacks(showReconnect)
         if (status == R.string.listener_waiting) autostartHandler.postDelayed(showReconnect, 3000)

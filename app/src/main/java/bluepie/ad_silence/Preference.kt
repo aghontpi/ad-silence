@@ -64,7 +64,10 @@ class Preference(private val context: Context) {
     }
 
     fun setEnabled(status: Boolean) {
-        preference.edit { putBoolean(APP_ENABLED, status).commit() }
+        preference.edit {
+            if (!status) remove(MutePause.KEY)
+            putBoolean(APP_ENABLED, status)
+        }
         Log.v(TAG, "changing appStatus:  ${isEnabled()} -> $status")
     }
 
