@@ -22,6 +22,7 @@
 - Minimal UI, Lightweight & App size **less than 150KB**
 - Turn it on or off from the **Quick Settings** panel
 - **Pause muting** for 5, 15 or 30 minutes, it comes back by itself
+- **Test keywords** before saving them, or create one from a Debug Log entry
 - **Backup & restore** your selected apps, keywords and delays
 - **Statistics** show how many ad breaks were muted and for how long
 - **Diagnostics** shows why an ad was or was not muted, with a report you can copy into an issue
@@ -116,6 +117,19 @@ Wiki: https://github.com/aghontpi/ad-silence/wiki/Allow-background-activity
 
 <p>
 <img src="./sample/1.png" alt="Allow background activity button in the app" height="400px" width="auto"/>
+</p>
+
+## Keyword tools
+
+From v0.8.2, two tools help when an ad is not recognised:
+
+- **Test keywords** in the app editor: type what a notification says and tap **Check** to see if your keywords catch it.
+- **Hold an entry in the Debug Log**: choose the text that belongs to the ad, keep only the keyword, and save it in the editor.
+
+Wiki: https://github.com/aghontpi/ad-silence/wiki/Custom_App_Wiki
+
+<p>
+<img src="./sample/test_keywords.png" alt="Test keywords screen" height="300px" width="auto"/>
 </p>
 
 ## Backup & restore

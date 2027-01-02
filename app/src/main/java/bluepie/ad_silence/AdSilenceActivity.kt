@@ -1011,6 +1011,15 @@ class AdSilenceActivity : Activity() {
         preference: Preference, 
         onSuccess: () -> Unit = {}
     ) {
+        val appToEdit = preloadedRule(app, preference) ?: return
+        showAddCustomAppDialog(appToEdit, isPreloaded = true) {
+            populateCustomApps(container, preference)
+            onSuccess()
+        }
+    }
+
+    /** The saved rule of a built-in app, or its default one. */
+    private fun preloadedRule(app: SupportedApps, preference: Preference): CustomApp? {
         val pkgNameId = when (app) {
             SupportedApps.ACCURADIO -> R.string.accuradio_pkg_name
             SupportedApps.SPOTIFY -> R.string.spotify_package_name
@@ -1020,7 +1029,7 @@ class AdSilenceActivity : Activity() {
             SupportedApps.LiveOne -> R.string.liveOne_package_name
             SupportedApps.Soundcloud -> R.string.soundcloud_package_name
             SupportedApps.JIO_SAAVN -> R.string.jio_saavn_pkg_name
-            else -> return
+            else -> return null
         }
         val pkgName = getString(pkgNameId)
         val appNameId = when(app) {
@@ -1032,25 +1041,20 @@ class AdSilenceActivity : Activity() {
             SupportedApps.LiveOne -> R.string.liveone
             SupportedApps.Soundcloud -> R.string.soundcloud
             SupportedApps.JIO_SAAVN -> R.string.jio_saavn
-             else -> return
+             else -> return null
         }
         val appName = getString(appNameId)
 
         val customApps = preference.getCustomApps()
         val existingApp = customApps.find { it.packageName == pkgName }
         
-        val appToEdit = existingApp ?: CustomApp(
+        return existingApp ?: CustomApp(
             name = appName,
             packageName = pkgName,
             keywords = DefaultAppConfig.getDefaultKeywords(app, applicationContext),
             isEnabled = true, 
             unmuteDelay = Utils().getUnmuteDelay(app, pkgName, preference)
         )
-        
-        showAddCustomAppDialog(appToEdit, isPreloaded = true) {
-            populateCustomApps(container, preference)
-            onSuccess()
-        }
     }
 
     private fun showResetConfirmationDialog(appName: String, onConfirm: () -> Unit) {
@@ -1113,9 +1117,22 @@ class AdSilenceActivity : Activity() {
 
 
 
+        val keywordsField = dialogView.findViewById<EditText>(R.id.et_keywords)
+        /** Shows what is wrong instead of saving an app without keywords. */
+        fun readKeywords(): List<String>? = parseKeywords(keywordsField.text.toString()).ifEmpty {
+            keywordsField.error = getString(R.string.invalid_keywords)
+            keywordsField.requestFocus()
+            null
+        }
+
+        dialogView.findViewById<Button>(R.id.try_keywords).setOnClickListener {
+            val words = readKeywords() ?: return@setOnClickListener
+            previewKeywords(dialogView.findViewById<EditText>(R.id.et_package_name).text.toString().trim(), words)
+        }
+
         dialogView.findViewById<Button>(R.id.btn_save)?.setOnClickListener {
-            val appName = dialogView.findViewById<EditText>(R.id.et_app_name).text.toString()
-            val packageName = dialogView.findViewById<EditText>(R.id.et_package_name).text.toString()
+            val appName = dialogView.findViewById<EditText>(R.id.et_app_name).text.toString().trim()
+            val packageName = dialogView.findViewById<EditText>(R.id.et_package_name).text.toString().trim()
             val keywordsText = dialogView.findViewById<EditText>(R.id.et_keywords).text.toString()
 
             if (appName.isBlank() || packageName.isBlank() || keywordsText.isBlank()) {
@@ -1139,9 +1156,14 @@ class AdSilenceActivity : Activity() {
 
             val unmuteDelayText = dialogView.findViewById<EditText>(R.id.et_unmute_delay).text.toString()
             val unmuteDelay = unmuteDelayText.toLongOrNull() ?: 0L
-            val muteDelay = (dialogView.findViewById<EditText>(R.id.et_mute_delay).text.toString()
-                .toLongOrNull() ?: 0L).coerceIn(0L, 60_000L)
-            val keywords = keywordsText.split(",").map { it.trim() }.filter { it.isNotEmpty() }
+            val muteDelayField = dialogView.findViewById<EditText>(R.id.et_mute_delay)
+            val muteDelay = muteDelayField.text.toString().ifBlank { "0" }.toLongOrNull()?.takeIf { it in 0..60_000 }
+            if (muteDelay == null) {
+                muteDelayField.error = getString(R.string.invalid_delay)
+                muteDelayField.requestFocus()
+                return@setOnClickListener
+            }
+            val keywords = readKeywords() ?: return@setOnClickListener
             val customApp = CustomApp(appName, packageName, keywords, appToEdit?.isEnabled ?: true, unmuteDelay, muteDelay)
 
             if (appToEdit != null && appToEdit.packageName != packageName) {
@@ -1206,6 +1228,16 @@ class AdSilenceActivity : Activity() {
     
         val adapter = LogAdapter(this, LogManager.getLogs())
         listView.adapter = adapter
+
+        listView.setOnItemLongClickListener { _, _, position, _ ->
+            val log = adapter.getItem(position)
+            val settings = Preference(applicationContext)
+            val type = preloadedApp(log.appName)
+            val rule = preloadedRule(type, settings) ?: settings.getCustomApps().find { it.packageName == log.appName }
+            rule != null && captureKeyword(log, rule) {
+                showAddCustomAppDialog(it, isPreloaded = type != SupportedApps.INVALID)
+            }
+        }
 
         listView.setOnItemClickListener { _, _, position, _ ->
             val log = adapter.getItem(position)
