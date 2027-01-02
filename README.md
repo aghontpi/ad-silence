@@ -20,6 +20,7 @@
 
 - Mute ads on `Accuradio`, `Spotify` (full & lite versions), `Pandora`, `Soundcloud` or **`Any app` with custom App Option**
 - Minimal UI, Lightweight & App size **less than 150KB**
+- Turn it on or off from the **Quick Settings** panel
 - Debug log directly integrated in the app to help with easier debugging
 - Supports casting (google chromecast..etc) 
 - **Fully Configurable**: Edit preloaded apps, add new custom apps, and adjust keywords, mute delays or unmute delays for precise control.
@@ -80,6 +81,30 @@ Wiki: https://github.com/aghontpi/ad-silence/wiki/Custom_App_Wiki
 > **Deleting:**
 > - click on "select apps" to view custom apps
 > - click on the delete icon to delete it.
+
+## Quick Settings
+
+Turn Ad-silence on or off without opening the app (Android 7 and above, from v0.8.2).
+
+Wiki: https://github.com/aghontpi/ad-silence/wiki/Quick-Settings
+
+1. Pull down the panel from the top of the screen and open its edit screen.
+2. Add the **Ad-silence** button.
+3. Tap it to turn Ad-silence on or off.
+
+<p>
+<img src="./sample/quick_settings.png" alt="Ad-silence button in Quick Settings" height="auto" width="480px"/>
+</p>
+
+## Allow background activity
+
+Some phones stop Ad-silence when the screen is off, so ads are not muted. From v0.8.2, tap **Allow background activity** in the app, open the battery option and choose `Allow background activity`, `Unrestricted` or `No restrictions`. The name is different on each phone.
+
+Wiki: https://github.com/aghontpi/ad-silence/wiki/Allow-background-activity
+
+<p>
+<img src="./sample/1.png" alt="Allow background activity button in the app" height="400px" width="auto"/>
+</p>
 
 ## Debug Log
 
