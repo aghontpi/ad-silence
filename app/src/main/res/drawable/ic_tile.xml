@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launcher drawing without its margins, sized for Quick Settings -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="40"
+    android:viewportHeight="40">
+    <group
+        android:translateX="-2"
+        android:translateY="-6">
+        <path
+            android:pathData="M23.8333,10.8333L13,19.5H4.3333V32.5H13L23.8333,41.1667V10.8333Z"
+            android:strokeWidth="3"
+            android:strokeColor="#ffffff"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M33.67,18.33C35.7009,20.3615 36.8419,23.1166 36.8419,25.9892C36.8419,28.8618 35.7009,31.6168 33.67,33.6483"
+            android:strokeWidth="3"
+            android:strokeColor="#ffffff"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:pathData="M38.35,10.94L7.94,41.35"
+            android:strokeWidth="3"
+            android:strokeColor="#ffffff"
+            android:strokeLineCap="round" />
+    </group>
+</vector>
