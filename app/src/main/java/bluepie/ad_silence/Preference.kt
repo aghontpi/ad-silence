@@ -64,7 +64,7 @@ class Preference(private val context: Context) {
     }
 
     fun setEnabled(status: Boolean) {
-        preference.edit {
+        preference.edit(commit = true) {
             if (!status) remove(MutePause.KEY)
             putBoolean(APP_ENABLED, status)
         }
