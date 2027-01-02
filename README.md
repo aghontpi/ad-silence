@@ -21,6 +21,7 @@
 - Mute ads on `Accuradio`, `Spotify` (full & lite versions), `Pandora`, `Soundcloud` or **`Any app` with custom App Option**
 - Minimal UI, Lightweight & App size **less than 150KB**
 - Turn it on or off from the **Quick Settings** panel
+- **Diagnostics** shows why an ad was or was not muted, with a report you can copy into an issue
 - Debug log directly integrated in the app to help with easier debugging
 - Supports casting (google chromecast..etc) 
 - **Fully Configurable**: Edit preloaded apps, add new custom apps, and adjust keywords, mute delays or unmute delays for precise control.
@@ -104,6 +105,18 @@ Wiki: https://github.com/aghontpi/ad-silence/wiki/Allow-background-activity
 
 <p>
 <img src="./sample/1.png" alt="Allow background activity button in the app" height="400px" width="auto"/>
+</p>
+
+## Diagnostics
+
+From v0.8.2, tap **Diagnostics** in the app to see what Ad-silence decided and why, for example `Ad matched`, `Mute command sent` or `App disabled in Select apps`. It does not keep song titles or notification text.
+
+When you report a problem, tap **Copy report** and paste it into the issue.
+
+Wiki: https://github.com/aghontpi/ad-silence/wiki/Diagnostics
+
+<p>
+<img src="./sample/diagnostics.png" alt="Diagnostics screen" height="240px" width="auto"/>
 </p>
 
 ## Debug Log
