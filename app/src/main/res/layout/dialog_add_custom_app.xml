@@ -4,17 +4,17 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_dialog_rounded"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:padding="16dp">
 
     <TextView
         android:id="@+id/tv_dialog_title"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp"
+        android:layout_marginBottom="12dp"
         android:gravity="center"
         android:text="@string/add_custom_app"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="20sp"
+        android:textSize="18sp"
         android:textStyle="bold" />
 
     <ScrollView
@@ -22,227 +22,116 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginBottom="16dp">
+        android:layout_marginBottom="12dp">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:orientation="vertical">
+            <TextView
+                style="@style/FieldLabel"
+                android:labelFor="@id/et_app_name"
+                android:text="@string/app_name_label" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:text="@string/app_name_label"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+            <EditText
+                android:id="@+id/et_app_name"
+                style="@style/FieldInput"
+                android:importantForAutofill="no"
+                android:hint="@string/app_name_hint"
+                android:inputType="text" />
 
-                <EditText
-                    android:id="@+id/et_app_name"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint=""
-                    android:inputType="text"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textColorHint="?android:attr/textColorHint"
-                    android:textSize="16sp" />
+            <TextView
+                style="@style/FieldLabel"
+                android:labelFor="@id/et_package_name"
+                android:text="@string/package_name_label" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:text="@string/app_name_hint"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
+            <EditText
+                android:id="@+id/et_package_name"
+                style="@style/FieldInput"
+                android:importantForAutofill="no"
+                android:hint="@string/package_name_hint"
+                android:inputType="text" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:orientation="vertical">
+                android:baselineAligned="false"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:text="@string/package_name_label"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <EditText
-                    android:id="@+id/et_package_name"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="@string/package_name_label"
-                    android:inputType="text"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textColorHint="?android:attr/textColorHint"
-                    android:textSize="16sp" />
+                    <TextView
+                        style="@style/FieldLabel"
+                        android:labelFor="@id/et_mute_delay"
+                        android:text="@string/mute_delay" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:text="@string/package_name_hint"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+                    <EditText
+                        android:id="@+id/et_mute_delay"
+                        style="@style/FieldInput"
+                        android:importantForAutofill="no"
+                        android:hint="0"
+                        android:inputType="number" />
 
-                <TextView
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:layout_marginRight="16dp"
-                    android:layout_marginEnd="16dp"
-                    android:text="@string/custom_app_overlay_hint"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textStyle="italic"
-                    android:textSize="11sp" />
-            </LinearLayout>
-            
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:orientation="vertical">
+                    <TextView
+                        style="@style/FieldLabel"
+                        android:text="@string/mute_delay_help" />
+                </LinearLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:text="@string/mute_delay"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+                    android:layout_marginStart="8dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
 
-                <EditText
-                    android:id="@+id/et_mute_delay"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="0"
-                    android:inputType="number"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textColorHint="?android:attr/textColorHint"
-                    android:textSize="16sp" />
+                    <TextView
+                        style="@style/FieldLabel"
+                        android:labelFor="@id/et_unmute_delay"
+                        android:text="@string/unmute_delay" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:text="@string/mute_delay_help"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+                    <EditText
+                        android:id="@+id/et_unmute_delay"
+                        style="@style/FieldInput"
+                        android:importantForAutofill="no"
+                        android:hint="0"
+                        android:inputType="number" />
+
+                    <TextView
+                        style="@style/FieldLabel"
+                        android:text="@string/unmute_delay_help" />
+                </LinearLayout>
             </LinearLayout>
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:orientation="vertical">
+            <TextView
+                style="@style/FieldLabel"
+                android:layout_marginTop="8dp"
+                android:labelFor="@id/et_keywords"
+                android:text="@string/keywords_label" />
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:text="Unmute Delay (ms)"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
+            <EditText
+                android:id="@+id/et_keywords"
+                style="@style/FieldInput"
+                android:importantForAutofill="no"
+                android:hint="@string/keywords_hint"
+                android:gravity="top|start"
+                android:minHeight="120dp"
+                android:inputType="textMultiLine" />
 
-                <EditText
-                    android:id="@+id/et_unmute_delay"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_edit_text"
-                    android:hint="0"
-                    android:inputType="number"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textColorHint="?android:attr/textColorHint"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:text="Delay in milliseconds before unmuting (0 for instant)"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="16dp"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:text="@string/keywords_label"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginBottom="4dp"
-                    android:layout_marginLeft="16dp"
-                    android:layout_marginStart="16dp"
-                    android:text="@string/keywords_description"
-                    android:textColor="?android:attr/textColorSecondary"
-                    android:textSize="12sp" />
-
-                <EditText
-                    android:id="@+id/et_keywords"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="150dp"
-                    android:maxHeight="300dp"
-                    android:background="@drawable/bg_edit_text"
-                    android:gravity="top|start"
-                    android:hint="@string/keywords_hint"
-                    android:inputType="textMultiLine"
-                    android:scrollbars="vertical"
-                    android:padding="16dp"
-                    android:textColor="?android:attr/textColorPrimary"
-                    android:textColorHint="?android:attr/textColorHint"
-                    android:textSize="16sp" />
-            </LinearLayout>
+            <TextView
+                style="@style/FieldLabel"
+                android:layout_marginBottom="4dp"
+                android:textStyle="italic"
+                android:text="@string/custom_app_overlay_hint" />
 
             <TextView
                 android:id="@+id/tv_help_link"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginBottom="24dp"
                 android:gravity="center"
                 android:text="@string/custom_app_help_text"
                 android:textColor="?android:attr/textColorSecondary"
@@ -265,6 +154,7 @@
             android:layout_marginRight="8dp"
             android:layout_weight="1"
             android:background="@drawable/bg_button_rounded"
+            android:minHeight="44dp"
             android:backgroundTint="?android:attr/colorButtonNormal"
             android:text="@string/cancel"
             android:textColor="?android:attr/textColorPrimary" />
@@ -277,6 +167,7 @@
             android:layout_marginStart="8dp"
             android:layout_weight="1"
             android:background="@drawable/bg_button_rounded"
+            android:minHeight="44dp"
             android:backgroundTint="?android:attr/colorAccent"
             android:text="@string/save"
             android:textColor="?android:attr/textColorPrimaryInverse" />

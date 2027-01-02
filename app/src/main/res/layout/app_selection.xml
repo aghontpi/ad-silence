@@ -4,23 +4,23 @@
     android:layout_height="wrap_content"
     android:background="@drawable/bg_dialog_rounded"
     android:orientation="vertical"
-    android:padding="24dp">
+    android:padding="16dp">
 
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="8dp"
         android:gravity="center"
         android:text="@string/select_apps"
         android:textColor="?android:attr/textColorPrimary"
-        android:textSize="20sp"
+        android:textSize="18sp"
         android:textStyle="bold" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:layout_marginBottom="16dp">
+        android:layout_marginBottom="8dp">
 
         <LinearLayout
             android:id="@+id/app_selection_container"
@@ -44,10 +44,10 @@
 
                 <ImageView
                     android:id="@+id/accuradio_reset_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="12dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_restore"
                     android:contentDescription="Reset"
                     android:visibility="gone"
@@ -55,10 +55,10 @@
 
                 <ImageView
                     android:id="@+id/accuradio_edit_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="16px"
+                    android:padding="10dp"
                     android:src="@drawable/ic_edit"
                     android:contentDescription="Edit" />
 
@@ -66,7 +66,7 @@
                     android:id="@+id/accuradio_selection_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp" />
+                    android:minHeight="40dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -85,10 +85,10 @@
 
                 <ImageView
                     android:id="@+id/spotify_reset_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="12dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_restore"
                     android:contentDescription="Reset"
                     android:visibility="gone"
@@ -96,10 +96,10 @@
 
                 <ImageView
                     android:id="@+id/spotify_edit_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="16px"
+                    android:padding="10dp"
                     android:src="@drawable/ic_edit"
                     android:contentDescription="Edit" />
 
@@ -107,7 +107,7 @@
                     android:id="@+id/spotify_selection_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp" />
+                    android:minHeight="40dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -126,10 +126,10 @@
 
                 <ImageView
                     android:id="@+id/spotify_lite_reset_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="12dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_restore"
                     android:contentDescription="Reset"
                     android:visibility="gone"
@@ -137,10 +137,10 @@
 
                 <ImageView
                     android:id="@+id/spotify_lite_edit_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="16px"
+                    android:padding="10dp"
                     android:src="@drawable/ic_edit"
                     android:contentDescription="Edit" />
 
@@ -148,7 +148,7 @@
                     android:id="@+id/spotify_lite_selection_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp" />
+                    android:minHeight="40dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -167,10 +167,10 @@
 
                 <ImageView
                     android:id="@+id/soundcloud_reset_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="12dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_restore"
                     android:contentDescription="Reset"
                     android:visibility="gone"
@@ -178,10 +178,10 @@
 
                 <ImageView
                     android:id="@+id/soundcloud_edit_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="16px"
+                    android:padding="10dp"
                     android:src="@drawable/ic_edit"
                     android:contentDescription="Edit" />
 
@@ -189,7 +189,7 @@
                     android:id="@+id/soundcloud_selection_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp" />
+                    android:minHeight="40dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -208,10 +208,10 @@
 
                 <ImageView
                     android:id="@+id/tidal_reset_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="12dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_restore"
                     android:contentDescription="Reset"
                     android:visibility="gone"
@@ -219,10 +219,10 @@
 
                 <ImageView
                     android:id="@+id/tidal_edit_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="16px"
+                    android:padding="10dp"
                     android:src="@drawable/ic_edit"
                     android:contentDescription="Edit" />
 
@@ -230,7 +230,7 @@
                     android:id="@+id/tidal_selection_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp" />
+                    android:minHeight="40dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -249,10 +249,10 @@
 
                 <ImageView
                     android:id="@+id/pandora_reset_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="12dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_restore"
                     android:contentDescription="Reset"
                     android:visibility="gone"
@@ -260,10 +260,10 @@
 
                 <ImageView
                     android:id="@+id/pandora_edit_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="16px"
+                    android:padding="10dp"
                     android:src="@drawable/ic_edit"
                     android:contentDescription="Edit" />
 
@@ -271,7 +271,7 @@
                     android:id="@+id/pandora_selection_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp" />
+                    android:minHeight="40dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -290,10 +290,10 @@
 
                 <ImageView
                     android:id="@+id/liveone_reset_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="12dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_restore"
                     android:contentDescription="Reset"
                     android:visibility="gone"
@@ -301,10 +301,10 @@
 
                 <ImageView
                     android:id="@+id/liveone_edit_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="16px"
+                    android:padding="10dp"
                     android:src="@drawable/ic_edit"
                     android:contentDescription="Edit" />
 
@@ -312,7 +312,7 @@
                     android:id="@+id/liveone_selection_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp" />
+                    android:minHeight="40dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -331,10 +331,10 @@
 
                 <ImageView
                     android:id="@+id/jio_saavn_reset_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="12dp"
+                    android:padding="10dp"
                     android:src="@drawable/ic_restore"
                     android:contentDescription="Reset"
                     android:visibility="gone"
@@ -342,10 +342,10 @@
 
                 <ImageView
                     android:id="@+id/jio_saavn_edit_btn"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
                     android:background="?android:attr/selectableItemBackgroundBorderless"
-                    android:padding="16px"
+                    android:padding="10dp"
                     android:src="@drawable/ic_edit"
                     android:contentDescription="Edit" />
 
@@ -353,7 +353,7 @@
                     android:id="@+id/jio_saavn_selection_switch"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:minHeight="48dp" />
+                    android:minHeight="40dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -368,28 +368,25 @@
     <TextView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="8dp"
         android:gravity="center"
         android:text="@string/custom_app_list_hint"
         android:textColor="?android:attr/textColorSecondary"
         android:textStyle="italic"
         android:textSize="11sp" />
 
-    <Button
-        android:id="@+id/btn_add_custom_app"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="16dp"
-        android:background="@drawable/bg_button_rounded"
-        android:text="@string/add_custom_app"
-        android:textColor="?android:attr/textColorPrimary" />
+    <LinearLayout style="@style/ButtonRow">
 
-    <Button
-        android:id="@+id/close_btn"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/bg_button_rounded"
-        android:text="@string/close"
-        android:textColor="?android:attr/textColorPrimary" />
+        <Button
+            android:id="@+id/btn_add_custom_app"
+            style="@style/HalfButton"
+            android:text="@string/add_custom_app" />
+
+        <Button
+            android:id="@+id/close_btn"
+            style="@style/HalfButton"
+            android:layout_marginStart="8dp"
+            android:text="@string/close" />
+    </LinearLayout>
 
 </LinearLayout>

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
-    android:layout_width="340dp"
+    android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_dialog_rounded">
 
@@ -9,12 +9,12 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="24dp">
+        android:padding="12dp">
 
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginBottom="24dp">
+        android:layout_marginBottom="8dp">
 
         <TextView
             android:id="@+id/app_title"
@@ -23,160 +23,19 @@
             android:layout_centerHorizontal="true"
             android:text="@string/app_name"
             android:textColor="?android:attr/textColorPrimary"
-            android:textSize="20sp"
+            android:textSize="18sp"
             android:textStyle="bold" />
 
     </RelativeLayout>
-
-    <!-- Notification Access Card -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:background="@drawable/bg_card_rounded"
-        android:gravity="center"
-        android:orientation="vertical"
-        android:padding="24dp">
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            android:gravity="center"
-            android:text="@string/notification_access"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="18sp" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="16dp"
-            android:gravity="center"
-            android:text="@string/grant_permission_text_view"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="14sp" />
-
-        <TextView
-            android:id="@+id/permission_issue_info"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
-            android:gravity="center"
-            android:text="@string/cant_grant_permission_see_help_here"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="12sp" />
-
-        <LinearLayout
-            android:id="@+id/battery_optimization_container"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <TextView
-                android:id="@+id/disable_battery_optimization_label"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/disable_battery_optimization"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="14sp" />
-
-            <Switch
-                android:id="@+id/disable_battery_optimization_switch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/background_activity_container"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
-            android:orientation="vertical"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginBottom="8dp"
-                android:text="@string/background_activity_important"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/background_activity_btn"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_button_rounded"
-                android:backgroundTint="@color/toggle_active"
-                android:text="@string/background_activity"
-                android:textColor="@color/black"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/notification_updates_container"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="24dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:visibility="gone"
-            tools:visibility="visible">
-
-            <TextView
-                android:id="@+id/notification_updates_label"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/notifications_optional"
-                android:textColor="?android:attr/textColorPrimary"
-                android:textSize="14sp" />
-
-            <Switch
-                android:id="@+id/enable_notifications_switch"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content" />
-
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/notification_update_help"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="-24dp"
-            android:layout_marginBottom="16dp"
-            android:text="@string/notification_update_help"
-            android:textColor="?android:attr/textColorSecondary"
-            android:textSize="12sp"
-            android:visibility="gone"
-            tools:visibility="visible" />
-
-        <Button
-            android:id="@+id/grant_permission"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_button_rounded"
-            android:text="@string/grant_permission_button"
-            android:textColor="?android:attr/textColorPrimary"
-            android:textSize="14sp" />
-    </LinearLayout>
 
     <!-- Ad-Muting Status Card -->
     <LinearLayout
         android:id="@+id/app_controls_container"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
         android:background="@drawable/bg_card_rounded"
         android:orientation="vertical"
-        android:padding="16dp"
+        android:padding="12dp"
         android:visibility="gone"
         tools:visibility="visible">
 
@@ -210,57 +69,186 @@
 
             <Switch
                 android:id="@+id/status_toggle"
+                android:minHeight="40dp"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:thumbTint="?android:attr/colorAccent" />
+                android:contentDescription="@string/ad_muting_status" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/background_activity_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="vertical"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="@string/background_activity_important"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/background_activity_btn"
+                style="@style/ActionButton"
+                android:backgroundTint="@color/toggle_active"
+                android:text="@string/background_activity"
+                android:textColor="@color/black"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/ButtonRow">
+
+            <Button
+                android:id="@+id/select_apps_btn"
+                style="@style/HalfButton"
+                android:text="@string/select_apps" />
+
+            <Button
+                android:id="@+id/debug_log_btn"
+                style="@style/HalfButton"
+                android:layout_marginStart="8dp"
+                android:text="@string/debug_log" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/ButtonRow">
+
+            <Button
+                android:id="@+id/settings_btn"
+                style="@style/HalfButton"
+                android:text="@string/settings" />
+
+            <Button
+                android:id="@+id/about_btn"
+                style="@style/HalfButton"
+                android:layout_marginStart="8dp"
+                android:text="@string/about" />
         </LinearLayout>
 
         <Button
-            android:id="@+id/select_apps_btn"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_button_rounded"
-            android:text="@string/select_apps"
-            android:textColor="?android:attr/textColorPrimary" />
-
-        <Button
-            android:id="@+id/debug_log_btn"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_button_rounded"
-            android:text="@string/debug_log"
-            android:textColor="?android:attr/textColorPrimary" />
-
-        <Button
-            android:id="@+id/settings_btn"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_button_rounded"
-            android:text="@string/settings"
-            android:textColor="?android:attr/textColorPrimary" />
-
-        <Button
             android:id="@+id/miui_autostart_btn"
+            style="@style/ActionButton"
+            android:text="@string/miui_autostart_settings"
+            android:visibility="gone"
+            tools:visibility="visible" />
+
+    </LinearLayout>
+
+    <!-- Notification Access Card -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_card_rounded"
+        android:gravity="center"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:gravity="center"
+            android:text="@string/notification_access"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="16sp" />
+
+        <TextView
+            android:id="@+id/access_intro"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:gravity="center"
+            android:text="@string/grant_permission_text_view"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="14sp" />
+
+        <TextView
+            android:id="@+id/permission_issue_info"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp"
+            android:gravity="center"
+            android:text="@string/cant_grant_permission_see_help_here"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:id="@+id/battery_optimization_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_button_rounded"
-            android:text="@string/miui_autostart_settings"
-            android:textColor="?android:attr/textColorPrimary"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/disable_battery_optimization_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/disable_battery_optimization"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="14sp" />
+
+            <Switch
+                android:id="@+id/disable_battery_optimization_switch"
+                android:minHeight="40dp"
+                android:contentDescription="@string/disable_battery_optimization"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/notification_updates_container"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone"
+            tools:visibility="visible">
+
+            <TextView
+                android:id="@+id/notification_updates_label"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/notifications_optional"
+                android:textColor="?android:attr/textColorPrimary"
+                android:textSize="14sp" />
+
+            <Switch
+                android:id="@+id/enable_notifications_switch"
+                android:minHeight="40dp"
+                android:contentDescription="@string/notifications_optional"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content" />
+
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/notification_update_help"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="@string/notification_update_help"
+            android:textColor="?android:attr/textColorSecondary"
+            android:textSize="12sp"
             android:visibility="gone"
             tools:visibility="visible" />
 
         <Button
-            android:id="@+id/about_btn"
+            android:id="@+id/grant_permission"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
             android:background="@drawable/bg_button_rounded"
-            android:text="@string/about"
-            android:textColor="?android:attr/textColorPrimary" />
+            android:text="@string/grant_permission_button"
+            android:textColor="?android:attr/textColorPrimary"
+            android:textSize="14sp" />
     </LinearLayout>
 
     <!-- Hidden views to prevent logic breakage if they are referenced, from old design, remove it

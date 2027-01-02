@@ -19,7 +19,6 @@ import android.text.Html.fromHtml
 import android.text.method.LinkMovementMethod
 import android.util.Log
 import android.view.View
-import android.view.MotionEvent
 import android.widget.*
 import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
@@ -47,6 +46,9 @@ class AdSilenceActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ad_silence)
+        val metrics = resources.displayMetrics
+        val width = minOf((410 * metrics.density).toInt(), metrics.widthPixels - (24 * metrics.density).toInt())
+        window.setLayout(width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
         configurePermission()
         configureToggle()
         configureAdditionalViews()
@@ -141,6 +143,10 @@ class AdSilenceActivity : Activity() {
         findViewById<View>(R.id.background_activity_container)?.visibility = visibility
         findViewById<View>(R.id.notification_updates_container)?.visibility = visibility
         findViewById<View>(R.id.notification_update_help)?.visibility = visibility
+        // Nothing left to grant, so leave the room for the controls.
+        listOf(R.id.grant_permission, R.id.permission_issue_info, R.id.access_intro).forEach {
+            findViewById<View>(it)?.visibility = if (hasNotificationAccess) View.GONE else View.VISIBLE
+        }
         findViewById<View>(R.id.app_controls_container)?.visibility = visibility
 
         if (!hasNotificationAccess) {
@@ -874,7 +880,7 @@ class AdSilenceActivity : Activity() {
 
             val switch = Switch(this)
             switch.isChecked = customApp.isEnabled
-            switch.minHeight = (48 * resources.displayMetrics.density).toInt()
+            switch.minHeight = (40 * resources.displayMetrics.density).toInt()
             val switchParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -887,11 +893,12 @@ class AdSilenceActivity : Activity() {
             val editIcon = ImageView(this)
             editIcon.setImageResource(R.drawable.ic_edit)
             val iconParams = LinearLayout.LayoutParams(
-                (48 * resources.displayMetrics.density).toInt(),
-                (48 * resources.displayMetrics.density).toInt()
+                (40 * resources.displayMetrics.density).toInt(),
+                (40 * resources.displayMetrics.density).toInt()
             )
             editIcon.layoutParams = iconParams
-            editIcon.setPadding(16, 16, 16, 16)
+            val iconPadding = (10 * resources.displayMetrics.density).toInt()
+            editIcon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
             editIcon.setOnClickListener {
                 showAddCustomAppDialog(customApp) {
                     populateCustomApps(container, preference)
@@ -901,7 +908,7 @@ class AdSilenceActivity : Activity() {
             val deleteIcon = ImageView(this)
             deleteIcon.setImageResource(R.drawable.ic_delete)
             deleteIcon.layoutParams = iconParams
-            deleteIcon.setPadding(16, 16, 16, 16)
+            deleteIcon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
             deleteIcon.setOnClickListener {
                 val dialogView = layoutInflater.inflate(R.layout.dialog_delete_custom_app, null)
                 deleteCustomAppDialog = AlertDialog.Builder(this)
@@ -1051,17 +1058,6 @@ class AdSilenceActivity : Activity() {
             this.movementMethod = LinkMovementMethod.getInstance()
         }
 
-        dialogView.findViewById<EditText>(R.id.et_keywords)?.setOnTouchListener { v, event ->
-            if (v.id == R.id.et_keywords) {
-                val scrollView = dialogView.findViewById<ScrollView>(R.id.sv_content)
-                scrollView.requestDisallowInterceptTouchEvent(true)
-                when (event.action and MotionEvent.ACTION_MASK) {
-                    MotionEvent.ACTION_UP -> scrollView.requestDisallowInterceptTouchEvent(false)
-                }
-            }
-            false
-        }
-
         dialogView.findViewById<Button>(R.id.btn_cancel)?.setOnClickListener {
             dialog.dismiss()
         }
@@ -1122,6 +1118,8 @@ class AdSilenceActivity : Activity() {
 
 
 
+        // Keep Cancel and Save above the keyboard.
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         
         addCustomAppDialog = dialog

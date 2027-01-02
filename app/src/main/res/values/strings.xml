@@ -16,8 +16,8 @@
     <string name="granted">GRANTED</string>
     <string name="app_status">Enable (mute ads)</string>
     <string name="app_status_permission_not_granted">Enable (Grant Permission first)</string>
-    <string name="about">about</string>
-    <string name="select_apps">select apps</string>
+    <string name="about">About</string>
+    <string name="select_apps">Select apps</string>
     <string name="accuradio" translatable="false">Accuradio</string>
     <string name="spotify" translatable="false">Spotify</string>
     <string name="tidal" translatable="false">Tidal</string>
@@ -83,12 +83,12 @@
     <string name="custom_app_overlay_hint">Tip: Use the package name of a pre-configured app (like Spotify) to add extra ad-blocking keywords.</string>
     <string name="custom_app_list_hint">Missed ads? For existing preconfigured apps, you can also use \'Add Custom App\' below to define new detection keywords.</string>
     <string name="app_name_label">App Name</string>
-    <string name="app_name_hint">Enter the application title.</string>
+    <string name="app_name_hint">App title</string>
     <string name="package_name_label">Package Name</string>
-    <string name="package_name_hint">e.g., com.example.app</string>
-    <string name="mute_delay">Mute Delay (ms)</string>
-    <string name="mute_delay_help">Delay in milliseconds before muting, so a crossfade can finish (0 for instant, 60000 at most)</string>
-    <string name="keywords_label">Keywords</string>
+    <string name="package_name_hint">com.example.app</string>
+    <string name="mute_delay">Mute delay (ms)</string>
+    <string name="mute_delay_help">Lets a crossfade finish. 0 mutes at once, 60000 at most.</string>
+    <string name="keywords_label">Keywords, separated by commas</string>
     <string name="keywords_description">Separate multiple keywords with commas.</string>
     <string name="keywords_hint">Detection Keywords (comma separated). Enter allow-keyword-empty without quotes for empty title, text, &amp; subtext.</string>
     <string name="cancel">CANCEL</string>
@@ -138,4 +138,6 @@
     <string name="miui_autostart_button">Open Settings</string>
     <string name="miui_autostart_settings">Autostart settings</string>
     <string name="miui_autostart_ignore">Ignore</string>
+    <string name="unmute_delay">Unmute delay (ms)</string>
+    <string name="unmute_delay_help">Waits after the ad. 0 unmutes at once.</string>
 </resources>
