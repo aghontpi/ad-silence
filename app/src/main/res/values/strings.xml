@@ -86,6 +86,8 @@
     <string name="app_name_hint">Enter the application title.</string>
     <string name="package_name_label">Package Name</string>
     <string name="package_name_hint">e.g., com.example.app</string>
+    <string name="mute_delay">Mute Delay (ms)</string>
+    <string name="mute_delay_help">Delay in milliseconds before muting, so a crossfade can finish (0 for instant, 60000 at most)</string>
     <string name="keywords_label">Keywords</string>
     <string name="keywords_description">Separate multiple keywords with commas.</string>
     <string name="keywords_hint">Detection Keywords (comma separated). Enter allow-keyword-empty without quotes for empty title, text, &amp; subtext.</string>

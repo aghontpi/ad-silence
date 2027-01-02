@@ -273,9 +273,11 @@ class NotificationListener : NotificationListenerService() {
         val notificationAd = parser.isAd()
         if (settings.isDebugLogEnabled()) parser.lastLogEntry?.let(LogManager::addLog)
         val ad = if (followsPlayer(pkg)) player.check(sbn.key, app, notificationAd) else notificationAd
-        val delay = if (ad) 0L else Utils().getUnmuteDelay(type, pkg, settings)
-        sessions.update(sbn.key, pkg, ad, delay)
+        sessions.update(sbn.key, pkg, ad, delayFor(type, pkg, ad))
     }
+
+    private fun delayFor(type: SupportedApps, pkg: String, ad: Boolean) =
+        if (ad) Utils().getMuteDelay(pkg, settings) else Utils().getUnmuteDelay(type, pkg, settings)
 
     private fun followsPlayer(pkg: String) = applicationContext.preloadedApp(pkg).let {
         it == SupportedApps.SPOTIFY || it == SupportedApps.SPOTIFY_LITE
@@ -289,7 +291,7 @@ class NotificationListener : NotificationListenerService() {
             LogManager.addLog(LogEntry(pkg, System.currentTimeMillis(), ad,
                 if (ad) "Ad started" else "Ad finished", "Reported by the player", "Player"))
         }
-        sessions.update(key, pkg, ad, if (ad) 0L else Utils().getUnmuteDelay(type, pkg, settings))
+        sessions.update(key, pkg, ad, delayFor(type, pkg, ad))
     }
 
     private fun muteOutput(pkg: String) {

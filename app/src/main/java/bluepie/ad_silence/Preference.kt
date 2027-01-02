@@ -248,7 +248,8 @@ class Preference(private val context: Context) {
                 }
                 val isEnabled = jsonObject.optBoolean("isEnabled", true)
                 val unmuteDelay = jsonObject.optLong("unmuteDelay", 0)
-                customApps.add(CustomApp(name, packageName, keywords, isEnabled, unmuteDelay))
+                val muteDelay = jsonObject.optLong("muteDelay", 0)
+                customApps.add(CustomApp(name, packageName, keywords, isEnabled, unmuteDelay, muteDelay))
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error parsing custom apps", e)
@@ -294,6 +295,7 @@ class Preference(private val context: Context) {
             jsonObject.put("keywords", keywordsArray)
             jsonObject.put("isEnabled", app.isEnabled)
             jsonObject.put("unmuteDelay", app.unmuteDelay)
+            jsonObject.put("muteDelay", app.muteDelay)
             jsonArray.put(jsonObject)
         }
         preference.edit { putString(CUSTOM_APPS, jsonArray.toString()).commit() }

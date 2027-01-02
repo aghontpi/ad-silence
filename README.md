@@ -22,7 +22,7 @@
 - Minimal UI, Lightweight & App size **less than 150KB**
 - Debug log directly integrated in the app to help with easier debugging
 - Supports casting (google chromecast..etc) 
-- **Fully Configurable**: Edit preloaded apps, add new custom apps, and adjust keywords or unmute delays for precise control.
+- **Fully Configurable**: Edit preloaded apps, add new custom apps, and adjust keywords, mute delays or unmute delays for precise control.
 - No inapp purchases or ads
 - Open source
 
@@ -55,8 +55,15 @@ Wiki: https://github.com/aghontpi/ad-silence/wiki/Custom_App_Wiki
 4. Scroll down to the bottom and click on "Add Custom App" button.
 5. Enter the name, **Package Name** of the app (e.g., `com.example.radio`).
 6. Enter **Keywords** to trigger muting only on specific notifications. Use `allow-keyword-empty` if an ad notification has an empty title, text, and subtext.
-7. (Optional) Enter **Unmute Delay** to wait before unmuting (useful for some apps).
-8. Click on "Save" button.
+7. (Optional) Enter **Mute Delay** to wait before muting, so the end of a song isn't cut off when crossfade is on.
+8. (Optional) Enter **Unmute Delay** to wait before unmuting (useful for some apps).
+9. Click on "Save" button.
+
+**Mute Delay and Unmute Delay** (Mute Delay is available from v0.8.2):
+
+<p>
+<img src="./sample/mute_delay.png" alt="Mute Delay and Unmute Delay in the app editor" height="auto" width="400px"/>
+</p>
 
 > **Note:**
 > - The app will be muted if the notification contains a keyword, or if all three text fields are empty and `allow-keyword-empty` is configured.
@@ -67,7 +74,7 @@ Wiki: https://github.com/aghontpi/ad-silence/wiki/Custom_App_Wiki
 > - click on the edit icon to edit it.
 > - Enter the new name, **Package Name** of the app (e.g., `com.example.radio`).
 > - Enter **Keywords** to trigger muting only on specific notifications. `allow-keyword-empty` also works when editing an app.
-> - (Optional) Update **Unmute Delay**.
+> - (Optional) Update **Mute Delay** and **Unmute Delay**.
 > - Click on "Save" button.
 
 > **Deleting:**
@@ -99,7 +106,7 @@ You can keep the debug log enabled always, it will not affect the performance of
   <p>
     <img src="./sample/1.png" alt="enable" height="400px" width="auto"/> 
     <img src="./sample/2.png" alt="configure apps" height="400px" width="auto"/> 
-    <img src="./sample/3.png" alt="add custom app with empty notification keyword hint" height="400px" width="auto"/>
+    <img src="./sample/3.png" alt="add custom app with mute and unmute delay" height="400px" width="auto"/>
     <img src="./sample/4.png" alt="custom apps" height="400px" width="auto"/> 
     <img src="./sample/5.png" alt="edit custom apps" height="400px" width="auto"/> 
     <img src="./sample/6.png" alt="edit custom apps" height="400px" width="auto"/> 
