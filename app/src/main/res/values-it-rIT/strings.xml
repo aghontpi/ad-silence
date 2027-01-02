@@ -89,7 +89,7 @@
     <string name="reset_app_configuration">Ripristina configurazione app</string>
     <string name="reset_custom_app_message_format">Sei sicuro? Le tue modifiche per %1$s verranno ripristinate ai valori predefiniti.</string>
     <string name="miui_autostart_title">Abilita l\'avvio automatico</string>
-    <string name="miui_autostart_message">Sui dispositivi Xiaomi/MIUI, abilita l\'avvio automatico per mantenere Ad-silence attivo in background.</string>
+    <string name="miui_autostart_message">Ad-silence non è attivo in background. Abilita l\'avvio automatico per silenziare gli annunci. Se è già abilitato, tocca Ignora e non ti verrà più chiesto.</string>
     <string name="miui_autostart_button">Apri impostazioni</string>
     <string name="miui_autostart_settings">Impostazioni di avvio automatico</string>
     <string name="miui_autostart_ignore">Ignora</string>

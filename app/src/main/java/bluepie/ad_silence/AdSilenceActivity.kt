@@ -10,6 +10,8 @@ import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.Html
@@ -29,6 +31,7 @@ class AdSilenceActivity : Activity() {
 
     private val TAG = "AdSilence.Activity"
     private val NOTIFICATION_PERMISSION_REQUEST_CODE = 1001
+    private val AUTOSTART_CHECK_DELAY = 3000L
     private var aboutDialog: AlertDialog? = null
     private var batteryOptimizationDialog: AlertDialog? = null
     private var debugLogDialog: AlertDialog? = null
@@ -39,6 +42,7 @@ class AdSilenceActivity : Activity() {
     private var miuiAutostartDialog: AlertDialog? = null
     private var backgroundActivityDialog: AlertDialog? = null
     private var hasOpenedAutostartSettings: Boolean = false
+    private val autostartHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -68,6 +72,11 @@ class AdSilenceActivity : Activity() {
         updatePermissionGatedUi()
         configureMiuiAutostartButton()
         checkAndPromptForMiuiAutostart()
+    }
+
+    override fun onPause() {
+        autostartHandler.removeCallbacksAndMessages(null)
+        super.onPause()
     }
 
     /** The Quick Settings tile may have turned the app on or off while it was open. */
@@ -1606,6 +1615,7 @@ class AdSilenceActivity : Activity() {
                 )
             }
             startActivity(intent)
+            Preference(applicationContext).acknowledgeAutostart()
             hasOpenedAutostartSettings = true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to open MIUI Autostart settings", e)
@@ -1621,23 +1631,27 @@ class AdSilenceActivity : Activity() {
         // If we just came back from Autostart settings, try to restart the service
         if (hasOpenedAutostartSettings) {
              Log.v(TAG, "Returned from Autostart Settings. Attempting to restart service.")
-             startNotificationService()
+             if (preference.isEnabled() && checkNotificationListenerPermission(applicationContext)) startNotificationService()
              hasOpenedAutostartSettings = false
              return // Don't show dialog immediately again
         }
 
-        // Only checking if
-        // 1. App is enabled
-        // 2. Notification permission is granted (so we expect service to run)
-        // 3. Service instance is null (it's not running)
-        
-        if (preference.isEnabled() && 
-            checkNotificationListenerPermission(applicationContext) && 
-            NotificationListener.instance == null) {
-                
-            Log.v(TAG, "MIUI Device detected & Service not running. Prompting Autostart.")
-            showMiuiAutostartDialog()
-        }
+        // Only ask if
+        // 1. The user has not dealt with autostart yet
+        // 2. App is enabled
+        // 3. Notification permission is granted (so we expect service to run)
+        // 4. Service instance is still null after a few seconds. Android connects it shortly after the
+        //    app is opened, so right away it is null even when autostart is on.
+        fun shouldAsk() = !preference.hasAcknowledgedAutostart() && preference.isEnabled() &&
+            checkNotificationListenerPermission(applicationContext) &&
+            NotificationListener.instance == null
+
+        if (shouldAsk()) autostartHandler.postDelayed({
+            if (shouldAsk()) {
+                Log.v(TAG, "MIUI Device detected & Service not running. Prompting Autostart.")
+                showMiuiAutostartDialog()
+            }
+        }, AUTOSTART_CHECK_DELAY)
     }
 
     private fun showMiuiAutostartDialog() {
@@ -1663,6 +1677,7 @@ class AdSilenceActivity : Activity() {
         val ignoreBtn = dialogView.findViewById<Button>(R.id.btn_cancel)
         ignoreBtn.text = getString(R.string.miui_autostart_ignore)
         ignoreBtn.setOnClickListener {
+            Preference(applicationContext).acknowledgeAutostart()
             dialog.dismiss()
         }
 
