@@ -53,6 +53,8 @@ class Preference(private val context: Context) {
     private val HAS_DISABLED_HIBERNATION = "HasDisabledHibernation"
     private val HAS_DISABLED_HIBERNATION_DEFAULT = false
 
+    private val AUTOSTART_ACKNOWLEDGED = "autostartAcknowledged"
+
     private val DEBUG_LOG_ENABLED = "DebugLogEnabled"
     private val DEBUG_LOG_ENABLED_DEFAULT = false
 
@@ -167,6 +169,11 @@ class Preference(private val context: Context) {
             putBoolean(HAS_DISABLED_HIBERNATION, status).commit()
         }
     }
+
+    /** Android can't tell whether autostart is on, so remember that the user has dealt with it (#349). */
+    fun hasAcknowledgedAutostart(): Boolean = preference.getBoolean(AUTOSTART_ACKNOWLEDGED, false)
+
+    fun acknowledgeAutostart() = preference.edit { putBoolean(AUTOSTART_ACKNOWLEDGED, true) }
 
     fun isDebugLogEnabled(): Boolean {
         return preference.getBoolean(DEBUG_LOG_ENABLED, DEBUG_LOG_ENABLED_DEFAULT)
