@@ -108,6 +108,10 @@ From v0.8.2, you can add Ad-silence to your home screen: hold an empty spot, tap
 
 It shows whether Ad-silence is listening for ads. The button turns it off or on, or ends a pause. Tap the text to open the app.
 
+<p>
+<img src="./sample/widget.png" alt="Home screen widget, listening and paused" height="auto" width="400px"/>
+</p>
+
 ## Pause muting
 
 From v0.8.2, tap **Pause muting** in the app and choose `5 minutes`, `15 minutes` or `30 minutes`. Ads are heard until the time is over, then muting comes back by itself. To end the pause earlier, tap **Resume now** or the Quick Settings button.
