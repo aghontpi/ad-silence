@@ -32,6 +32,7 @@ class NotificationListener : NotificationListenerService() {
     private var localMute = false
     private val checkToken = Any()
     private lateinit var settings: Preference
+    private lateinit var memory: MuteMemory
     private val settingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         sessions.clear { pkg ->
             val type = applicationContext.preloadedApp(pkg)
@@ -48,6 +49,7 @@ class NotificationListener : NotificationListenerService() {
         audioManager = applicationContext.getSystemService(AUDIO_SERVICE) as AudioManager
         appNotificationHelper = AppNotificationHelper(applicationContext)
         settings = Preference(applicationContext)
+        memory = MuteMemory(applicationContext)
         settings.preferences.registerOnSharedPreferenceChangeListener(settingsListener)
 
         Log.v(TAG, "listener created")
@@ -152,6 +154,7 @@ class NotificationListener : NotificationListenerService() {
 
     override fun onListenerConnected() {
         super.onListenerConnected()
+        if (!settings.isEnabled()) restoreAfterKill()
         if (!settings.isEnabled() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             stopListening()
             return
@@ -178,6 +181,7 @@ class NotificationListener : NotificationListenerService() {
         }
         active.filter { it.isRingingAlarm() }.forEach { sessions.alarm(it.key, true) }
         active.forEach { processNotification(it) }
+        if (restoreVolume == null) restoreAfterKill()
         Log.v(TAG, "notification listener connected")
         if (preference.isDebugLogEnabled()) {
             LogManager.addLifecycleLog(
@@ -298,7 +302,7 @@ class NotificationListener : NotificationListenerService() {
             restoreVolume = when {
                 remote -> route.muteRoute()
                 controller != null -> controller.muteSession()
-                else -> audioManager?.muteLocal(settings) {
+                else -> audioManager?.muteLocal(settings, memory) {
                     route != null && route == router?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
                 }
             }
@@ -345,6 +349,36 @@ class NotificationListener : NotificationListenerService() {
         try {
             restore()
             reportAudio(false)
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Could not restore output", e)
+        }
+        if (localMute) checkUnmute(restore, 0)
+    }
+
+    /** A phone can ignore the unmute too, so check that the sound is really back. */
+    private fun checkUnmute(restore: () -> Unit, attempt: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        if (audioManager?.isStreamMute(AudioManager.STREAM_MUSIC) != true) return
+        if (attempt == CHECK_DELAYS.size) {
+            if (settings.isDebugLogEnabled()) {
+                LogManager.addLifecycleLog(LogEntry("AdSilence", System.currentTimeMillis(), false,
+                    "Unmute Blocked", "Ad finished, but the phone did not turn the sound back on", "Error"))
+            }
+            return
+        }
+        handler.postAtTime({
+            try {
+                if (audioManager?.isStreamMute(AudioManager.STREAM_MUSIC) == true) restore()
+            } catch (e: RuntimeException) {
+                Log.e(TAG, "Could not restore output", e)
+            }
+            checkUnmute(restore, attempt + 1)
+        }, checkToken, android.os.SystemClock.uptimeMillis() + CHECK_DELAYS[attempt])
+    }
+
+    private fun restoreAfterKill() {
+        try {
+            audioManager?.restoreAfterKill(memory)
         } catch (e: RuntimeException) {
             Log.e(TAG, "Could not restore output", e)
         }
