@@ -22,6 +22,7 @@
 - Minimal UI, Lightweight & App size **less than 150KB**
 - Turn it on or off from the **Quick Settings** panel
 - **Pause muting** for 5, 15 or 30 minutes, it comes back by itself
+- **Statistics** show how many ad breaks were muted and for how long
 - **Diagnostics** shows why an ad was or was not muted, with a report you can copy into an issue
 - Debug log directly integrated in the app to help with easier debugging
 - Supports casting (google chromecast..etc) 
@@ -114,6 +115,14 @@ Wiki: https://github.com/aghontpi/ad-silence/wiki/Allow-background-activity
 
 <p>
 <img src="./sample/1.png" alt="Allow background activity button in the app" height="400px" width="auto"/>
+</p>
+
+## Statistics
+
+From v0.8.2, tap **Statistics** in the app to see how many ad breaks were muted and the time without sound. Ads played one after another count as one break. The numbers stay on your phone, and **Reset** clears them.
+
+<p>
+<img src="./sample/statistics.png" alt="Statistics screen" height="200px" width="auto"/>
 </p>
 
 ## Diagnostics
