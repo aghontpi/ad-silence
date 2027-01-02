@@ -22,6 +22,7 @@
 - Minimal UI, Lightweight & App size **less than 150KB**
 - Turn it on or off from the **Quick Settings** panel
 - **Pause muting** for 5, 15 or 30 minutes, it comes back by itself
+- **Home screen widget** with the status and an on/off button
 - **Test keywords** before saving them, or create one from a Debug Log entry
 - **Backup & restore** your selected apps, keywords and delays
 - **Statistics** show how many ad breaks were muted and for how long
@@ -100,6 +101,12 @@ Wiki: https://github.com/aghontpi/ad-silence/wiki/Quick-Settings
 <p>
 <img src="./sample/quick_settings.png" alt="Ad-silence button in Quick Settings" height="auto" width="480px"/>
 </p>
+
+## Home screen widget
+
+From v0.8.2, you can add Ad-silence to your home screen: hold an empty spot, tap **Widgets** and choose **Ad-silence**.
+
+It shows whether Ad-silence is listening for ads. The button turns it off or on, or ends a pause. Tap the text to open the app.
 
 ## Pause muting
 
