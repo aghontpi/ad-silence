@@ -163,4 +163,5 @@
     <string name="widget_resume">Riprendi</string>
     <string name="widget_disable">Disattiva</string>
     <string name="widget_enable">Attiva</string>
+    <string name="no_browser">Nessuna app trovata per aprire questo link.</string>
 </resources>

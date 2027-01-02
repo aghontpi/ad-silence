@@ -185,7 +185,12 @@ class NotificationListener : NotificationListenerService() {
         stopForeground(true)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
             ListenerHealth.connected = false
-            requestUnbind()
+            try {
+                requestUnbind()
+            } catch (e: SecurityException) {
+                // Android has already disconnected the listener, so there is nothing to unbind.
+                Log.w(TAG, "The listener is not connected", e)
+            }
         }
         stopSelf()
     }

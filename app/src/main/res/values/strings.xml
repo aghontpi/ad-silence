@@ -202,4 +202,5 @@
     <string name="widget_resume">Resume</string>
     <string name="widget_disable">Turn off</string>
     <string name="widget_enable">Turn on</string>
+    <string name="no_browser">No app found to open this link.</string>
 </resources>
