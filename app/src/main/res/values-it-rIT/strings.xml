@@ -9,8 +9,8 @@
     <string name="granted">CONCESSO</string>
     <string name="grant_notification_posting_permission_text_view">Android 13 e versioni successive richiedono l\'autorizzazione alla pubblicazione delle notifiche</string>
     <string name="app_status">Abilita (muta gli annunci)</string>
-    <string name="about">informazioni</string>
-    <string name="select_apps">seleziona le app</string>
+    <string name="about">Informazioni</string>
+    <string name="select_apps">Seleziona le app</string>
     <string name="about_window_text">\"Ad-silence\" silenzia la pubblicità su Accuradio, Spotify, Spotify-Lite, Tidal, Pandora, Soundcloud e qualsiasi app configurata dall\'utente. Funziona utilizzando le notifiche inviate da queste app. Vengono utilizzate solo le notifiche di queste app per l\'identificazione, le quali vengono immediatamente scartate. Questa app è OpenSource; puoi controllare il codice sorgente su GitHub: <![CDATA[<a href="https://github.com/aghontpi/ad-silence/">https://github.com/aghontpi/ad-silence/</a>]]>
         <![CDATA[<br/><br/>]]>
 
@@ -53,10 +53,10 @@
     <string name="custom_app_overlay_hint">Suggerimento: usa il nome del pacchetto di un\'app preconfigurata (come Spotify) per aggiungere parole chiave extra per il blocco degli annunci.</string>
     <string name="custom_app_list_hint">Annunci persi? Per le app preconfigurate esistenti, puoi anche utilizzare \'Aggiungi app personalizzata\' qui sotto per definire nuove parole chiave di rilevamento.</string>
     <string name="app_name_label">Nome dell\'app</string>
-    <string name="app_name_hint">Inserisci il titolo dell\'applicazione.</string>
+    <string name="app_name_hint">Titolo app</string>
     <string name="package_name_label">Nome pacchetto</string>
-    <string name="package_name_hint">es. com.example.app</string>
-    <string name="keywords_label">Parole chiave</string>
+    <string name="package_name_hint">com.example.app</string>
+    <string name="keywords_label">Parole chiave, separate da virgole</string>
     <string name="keywords_description">Separa più parole chiave con virgole.</string>
     <string name="keywords_hint">Parole chiave (separate da virgola). Usa allow-keyword-empty se titolo, testo e sottotesto sono vuoti.</string>
     <string name="cancel">ANNULLA</string>
@@ -97,6 +97,8 @@
     <string name="background_activity_important">Importante: alcuni telefoni fermano Ad-silence quando lo schermo è spento. Consenti l\'attività in background per continuare a silenziare gli annunci.</string>
     <string name="background_activity_message">Alcuni telefoni fermano Ad-silence quando lo schermo è spento, quindi gli annunci non vengono silenziati.\n\nNella schermata successiva, apri l\'opzione della batteria e scegli \'Consenti attività in background\', \'Senza limitazioni\' o \'Nessuna restrizione\'. Il nome cambia da telefono a telefono.</string>
     <string name="background_activity_open_failed">Impossibile aprire le impostazioni. Apri Impostazioni, poi App, poi Ad-silence.</string>
-    <string name="mute_delay">Ritardo silenziamento (ms)</string>
-    <string name="mute_delay_help">Ritardo in millisecondi prima di silenziare, per far finire la dissolvenza (0 per subito, massimo 60000)</string>
+    <string name="mute_delay">Ritardo muto (ms)</string>
+    <string name="mute_delay_help">Attende la dissolvenza. 0 silenzia subito, massimo 60000.</string>
+    <string name="unmute_delay">Ritardo riattivazione (ms)</string>
+    <string name="unmute_delay_help">Attende dopo l’annuncio. 0 riattiva subito.</string>
 </resources>
