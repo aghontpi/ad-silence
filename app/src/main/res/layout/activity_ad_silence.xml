@@ -100,6 +100,12 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <Button
+            android:id="@+id/reconnect"
+            style="@style/ActionButton"
+            android:text="@string/reconnect"
+            android:visibility="gone" />
+
         <LinearLayout style="@style/ButtonRow">
 
             <Button
@@ -108,25 +114,30 @@
                 android:text="@string/select_apps" />
 
             <Button
-                android:id="@+id/debug_log_btn"
+                android:id="@+id/diagnostics"
                 style="@style/HalfButton"
                 android:layout_marginStart="8dp"
-                android:text="@string/debug_log" />
+                android:text="@string/diagnostics" />
         </LinearLayout>
 
         <LinearLayout style="@style/ButtonRow">
 
             <Button
-                android:id="@+id/settings_btn"
+                android:id="@+id/debug_log_btn"
                 style="@style/HalfButton"
-                android:text="@string/settings" />
+                android:text="@string/debug_log" />
 
             <Button
-                android:id="@+id/about_btn"
+                android:id="@+id/settings_btn"
                 style="@style/HalfButton"
                 android:layout_marginStart="8dp"
-                android:text="@string/about" />
+                android:text="@string/settings" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/about_btn"
+            style="@style/ActionButton"
+            android:text="@string/about" />
 
         <Button
             android:id="@+id/miui_autostart_btn"

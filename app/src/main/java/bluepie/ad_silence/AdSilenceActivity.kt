@@ -58,6 +58,36 @@ class AdSilenceActivity : Activity() {
         updatePermissionGatedUi()
         configureMiuiAutostartButton()
         findViewById<Button>(R.id.background_activity_btn)?.setOnClickListener { showBackgroundActivityDialog() }
+        findViewById<Button>(R.id.diagnostics).setOnClickListener {
+            (NotificationListener.instance?.diagnostics ?: Diagnostics()).show(this)
+        }
+        findViewById<Button>(R.id.reconnect).setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) startNotificationService()
+            else startActivity(Intent(getString(R.string.notification_listener_settings_intent)))
+            Toast.makeText(this, R.string.reconnect_hint, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val showReconnect = Runnable { findViewById<View>(R.id.reconnect).visibility = View.VISIBLE }
+
+    private val refreshHealth: () -> Unit = {
+        val status = ListenerHealth.status(this)
+        findViewById<TextView>(R.id.status_subtitle).setText(status)
+        // Connecting takes a moment after the app starts, so only offer this when it does not come.
+        autostartHandler.removeCallbacks(showReconnect)
+        if (status == R.string.listener_waiting) autostartHandler.postDelayed(showReconnect, 3000)
+        else findViewById<View>(R.id.reconnect).visibility = View.GONE
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ListenerHealth.observe(refreshHealth)
+    }
+
+    override fun onStop() {
+        ListenerHealth.remove(refreshHealth)
+        autostartHandler.removeCallbacks(showReconnect)
+        super.onStop()
     }
 
     override fun onResume() {
@@ -290,13 +320,14 @@ class AdSilenceActivity : Activity() {
             statusSubtitle?.text = getString(R.string.app_status_permission_not_granted)
             return
         } else {
-            statusSubtitle?.text = getString(R.string.app_status)
+            refreshHealth()
             utils.enableSwitch(statusToggle)
         }
 
         statusToggle.setOnClickListener {
             val toChange: Boolean = !preference.isEnabled()
             preference.setEnabled(toChange)
+            refreshHealth()
             
             if (toChange) {
                 // Turning ON
@@ -1156,7 +1187,7 @@ class AdSilenceActivity : Activity() {
             Log.e(TAG, "Error setting uptime text", e)
         }
     
-        val adapter = LogAdapter(LogManager.getLogs())
+        val adapter = LogAdapter(this, LogManager.getLogs())
         listView.adapter = adapter
 
         listView.setOnItemClickListener { _, _, position, _ ->
@@ -1198,6 +1229,7 @@ class AdSilenceActivity : Activity() {
                 val preference = Preference(applicationContext)
                 if (!preference.isCastingMuteEnabled()) {
                     castingStatusTextView?.text = "Casting settings turned off"
+                    castingStatusTextView?.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
                     castingStatusTextView?.visibility = View.VISIBLE
                     return
                 }
@@ -1248,10 +1280,12 @@ class AdSilenceActivity : Activity() {
                 }
                 
                 if (isStatusExpanded) {
-                    castingStatusTextView?.text = "$summaryText ▼\n$sb"
+                    castingStatusTextView?.text = "$summaryText\n$sb"
                 } else {
-                    castingStatusTextView?.text = "$summaryText (Expand) ▶"
+                    castingStatusTextView?.text = summaryText
                 }
+                castingStatusTextView?.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
+                    if (isStatusExpanded) R.drawable.ic_collapse else R.drawable.ic_expand, 0)
                 castingStatusTextView?.visibility = View.VISIBLE
             }
             // Assign to ref

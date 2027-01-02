@@ -65,3 +65,8 @@ internal fun Activity.showPlainDialog(
     dialog.show()
     return dialog
 }
+
+internal fun Activity.getColorFromTheme(attribute: Int): Int {
+    val values = obtainStyledAttributes(intArrayOf(attribute))
+    return values.getColor(0, 0).also { values.recycle() }
+}
