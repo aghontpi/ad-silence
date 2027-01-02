@@ -13,8 +13,8 @@ android {
         applicationId "bluepie.ad_silence"
         minSdk 21
         targetSdk 36
-        versionCode 56
-        versionName "v0.8.1-prod"
+        versionCode 57
+        versionName "v0.8.2-prod"
 
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
     }

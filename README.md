@@ -19,7 +19,7 @@
 ## Features
 
 - Mute ads on `Accuradio`, `Spotify` (full & lite versions), `Pandora`, `Soundcloud` or **`Any app` with custom App Option**
-- Minimal UI, Lightweight & App size **less than 150KB**
+- Minimal UI, Lightweight & App size **around 200KB**
 - Turn it on or off from the **Quick Settings** panel
 - **Pause muting** for 5, 15 or 30 minutes, it comes back by itself
 - **Home screen widget** with the status and an on/off button
@@ -189,7 +189,7 @@ You can keep the debug log enabled always, it will not affect the performance of
 ## Motivation
 
 - Ad blocker for `Accuradio android` is not available.
-- wanted a **lightweight** & **non bloat** app with size lessthan **_200KB_**
+- wanted a **lightweight** & **non bloat** app with a size of around **_200KB_**
 - Runs forever in the background with absolute minimal resources
 - wanted a minimal ui
   - below is the Total UI of the app.
