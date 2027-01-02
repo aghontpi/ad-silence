@@ -35,6 +35,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Alarms**: An alarm stays audible when Spotify plays an ad as the alarm sound ([#361](https://github.com/aghontpi/ad-silence/issues/361)).
 - **Casting**: No longer searches for Cast devices, and puts the Cast volume back after an ad ([#354](https://github.com/aghontpi/ad-silence/issues/354)).
 - **Xiaomi, Redmi and Poco**: Stops asking to turn on autostart again and again ([#349](https://github.com/aghontpi/ad-silence/issues/349)).
+- **Crashes**: Turning Ad-silence off while Android was not connected to it, and opening a link without a browser, no longer crash the app.
 
 ## [v0.8.1] - (Sep 27, 2026)
 
