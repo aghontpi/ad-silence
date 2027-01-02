@@ -182,4 +182,19 @@
     <string name="loaded_rules">Backup loaded</string>
     <string name="transfer_error">Could not load this file. Check that it is an Ad-silence backup.</string>
     <string name="save_error">Could not save the backup. Try another folder.</string>
+    <string name="diag_clean">No ad match</string>
+    <string name="sample_title">Notification title</string>
+    <string name="sample_text">Text</string>
+    <string name="sample_sub">Subtext</string>
+    <string name="sample_big">Expanded text</string>
+    <string name="try_keywords">Test keywords</string>
+    <string name="try_keywords_help">Type what a notification says to see if your keywords catch it.</string>
+    <string name="check_match">Check</string>
+    <string name="long_press_keyword">Hold a notification to create a keyword.</string>
+    <string name="pick_keyword">Choose notification text</string>
+    <string name="review_keyword">Keep only the ad keyword</string>
+    <string name="review_rule">Review rule</string>
+    <string name="single_keyword">Enter one keyword without commas.</string>
+    <string name="invalid_delay">Enter a whole number from 0 to 60000 ms.</string>
+    <string name="invalid_keywords">Enter at least one keyword.</string>
 </resources>

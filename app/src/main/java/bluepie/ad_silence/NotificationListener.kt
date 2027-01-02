@@ -353,7 +353,8 @@ class NotificationListener : NotificationListenerService() {
         if (!settings.isEnabled() || pause.active || !settings.isAppConfigured(type, pkg)) return
         if (settings.isDebugLogEnabled()) {
             LogManager.addLog(LogEntry(pkg, System.currentTimeMillis(), ad,
-                if (ad) "Ad started" else "Ad finished", "Reported by the player", "Player"))
+                if (ad) "Ad started" else "Ad finished", "Reported by the player", "Player",
+                fromPlayer = true))
         }
         update(key, pkg, ad, delayFor(type, pkg, ad))
     }

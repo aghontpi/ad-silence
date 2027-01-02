@@ -122,6 +122,12 @@
                 android:minHeight="120dp"
                 android:inputType="textMultiLine" />
 
+            <Button
+                android:id="@+id/try_keywords"
+                style="@style/ActionButton"
+                android:layout_marginBottom="8dp"
+                android:text="@string/try_keywords" />
+
             <TextView
                 style="@style/FieldLabel"
                 android:layout_marginBottom="4dp"

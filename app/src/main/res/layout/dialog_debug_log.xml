@@ -74,6 +74,14 @@
         android:visibility="gone"
         tools:text="Casting: Living Room TV" />
 
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="8dp"
+        android:text="@string/long_press_keyword"
+        android:textColor="?android:attr/textColorSecondary"
+        android:textSize="12sp" />
+
     <ListView
         android:id="@+id/log_list_view"
         android:layout_width="match_parent"

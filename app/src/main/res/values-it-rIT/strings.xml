@@ -143,4 +143,19 @@
     <string name="loaded_rules">Backup caricato</string>
     <string name="transfer_error">Impossibile caricare il file. Controlla che sia un backup di Ad-silence.</string>
     <string name="save_error">Impossibile salvare il backup. Prova un’altra cartella.</string>
+    <string name="diag_clean">Nessun annuncio rilevato</string>
+    <string name="sample_title">Titolo notifica</string>
+    <string name="sample_text">Testo</string>
+    <string name="sample_sub">Sottotitolo</string>
+    <string name="sample_big">Testo esteso</string>
+    <string name="try_keywords">Prova parole chiave</string>
+    <string name="try_keywords_help">Scrivi il testo di una notifica per vedere se le parole chiave la rilevano.</string>
+    <string name="check_match">Verifica</string>
+    <string name="long_press_keyword">Tieni premuta una notifica per creare una parola chiave.</string>
+    <string name="pick_keyword">Scegli il testo della notifica</string>
+    <string name="review_keyword">Mantieni solo la parola chiave</string>
+    <string name="review_rule">Rivedi regola</string>
+    <string name="single_keyword">Inserisci una parola chiave senza virgole.</string>
+    <string name="invalid_delay">Inserisci un numero intero da 0 a 60000 ms.</string>
+    <string name="invalid_keywords">Inserisci almeno una parola chiave.</string>
 </resources>
