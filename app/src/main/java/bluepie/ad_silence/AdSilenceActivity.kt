@@ -1267,7 +1267,7 @@ class AdSilenceActivity : Activity() {
                     updateCastingStatus()
                 }
             }
-            mediaRouter?.addCallback(MediaRouter.ROUTE_TYPE_LIVE_AUDIO, mediaRouterCallback!!, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
+            mediaRouter?.addCallback(MediaRouter.ROUTE_TYPE_LIVE_AUDIO, mediaRouterCallback!!)
 
         } catch (e: Exception) {
             Log.e(TAG, "Error initializing MediaRouter for debug dialog", e)
