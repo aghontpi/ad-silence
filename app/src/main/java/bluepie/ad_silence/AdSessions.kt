@@ -16,6 +16,7 @@ internal class AdSessions(
 
     private val sessions = mutableMapOf<String, Session>()
     private val alarms = mutableSetOf<String>()
+    val alarmActive get() = alarms.isNotEmpty()
 
     fun alarm(key: String, ringing: Boolean) {
         if (ringing) {

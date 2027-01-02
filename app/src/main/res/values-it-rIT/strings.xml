@@ -8,7 +8,6 @@
     <string name="permission_granted">GIÀ CONCESSO</string>
     <string name="granted">CONCESSO</string>
     <string name="grant_notification_posting_permission_text_view">Android 13 e versioni successive richiedono l\'autorizzazione alla pubblicazione delle notifiche</string>
-    <string name="app_status">Abilita (muta gli annunci)</string>
     <string name="about">Informazioni</string>
     <string name="select_apps">Seleziona le app</string>
     <string name="about_window_text">\"Ad-silence\" silenzia la pubblicità su Accuradio, Spotify, Spotify-Lite, Tidal, Pandora, Soundcloud e qualsiasi app configurata dall\'utente. Funziona utilizzando le notifiche inviate da queste app. Vengono utilizzate solo le notifiche di queste app per l\'identificazione, le quali vengono immediatamente scartate. Questa app è OpenSource; puoi controllare il codice sorgente su GitHub: <![CDATA[<a href="https://github.com/aghontpi/ad-silence/">https://github.com/aghontpi/ad-silence/</a>]]>
@@ -101,4 +100,31 @@
     <string name="mute_delay_help">Attende la dissolvenza. 0 silenzia subito, massimo 60000.</string>
     <string name="unmute_delay">Ritardo riattivazione (ms)</string>
     <string name="unmute_delay_help">Attende dopo l’annuncio. 0 riattiva subito.</string>
+    <string name="listener_disabled">Silenziamento disattivato</string>
+    <string name="listener_ready">In ascolto degli annunci</string>
+    <string name="listener_waiting">In attesa della connessione alle notifiche</string>
+    <string name="reconnect">Riconnetti il servizio</string>
+    <string name="reconnect_hint">Se il servizio non si connette, disattiva e riattiva l’accesso alle notifiche.</string>
+    <string name="diagnostics">Diagnostica</string>
+    <string name="no_events">Nessuna notifica monitorata. Controlla le app e avvia la riproduzione.</string>
+    <string name="diag_timeout">Nessun aggiornamento per 3 minuti. Sessione scaduta.</string>
+    <string name="diag_alarm">Sveglia attiva. Silenziamento sospeso.</string>
+    <string name="diag_disabled">App disattivata nella selezione</string>
+    <string name="diag_playing">Riproduzione normale, nessun annuncio</string>
+    <string name="copy_report">Copia rapporto</string>
+    <string name="report_copied">Copiato. Incollalo nella segnalazione.</string>
+    <string name="diagnostics_help">Cosa significano questi messaggi? <![CDATA[<a href="https://github.com/aghontpi/ad-silence/wiki/Diagnostics">Guarda la guida</a>]]></string>
+    <string name="log_service">Servizio</string>
+    <string name="log_not_ad">Non è un annuncio</string>
+    <string name="log_empty">Notifica vuota</string>
+    <string name="expanded">Espanso</string>
+    <string name="collapsed">Compresso</string>
+    <string name="diag_delay">Annuncio rilevato con ritardo configurato</string>
+    <string name="diag_match">Annuncio rilevato</string>
+    <string name="diag_muted">Comando di silenziamento inviato</string>
+    <string name="diag_skip">Audio già disattivato o volume non regolabile</string>
+    <string name="diag_release">Silenziamento terminato</string>
+    <string name="diag_error">Errore audio o di aggiornamento dello stato</string>
+    <string name="diag_blocked">Il telefono non ha disattivato l’audio</string>
+    <string name="diag_unmute_blocked">Il telefono non ha riattivato l’audio</string>
 </resources>

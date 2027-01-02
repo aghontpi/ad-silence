@@ -18,8 +18,10 @@ class NotificationListener : NotificationListenerService() {
     private var audioManager: AudioManager? = null
     private var appNotificationHelper: AppNotificationHelper? = null
     private val handler = Handler(Looper.getMainLooper())
+    internal val diagnostics = Diagnostics()
     private val watchdog = MuteWatchdog(handler, ::releaseStaleAd)
     private fun releaseStaleAd(key: String) {
+        diagnostics.record(R.string.diag_timeout)
         sessions.remove(key)
     }
 
@@ -150,7 +152,10 @@ class NotificationListener : NotificationListenerService() {
     internal fun stopListening() {
         sessions.clear()
         stopForeground(true)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) requestUnbind()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            ListenerHealth.connected = false
+            requestUnbind()
+        }
         stopSelf()
     }
 
@@ -161,6 +166,7 @@ class NotificationListener : NotificationListenerService() {
             stopListening()
             return
         }
+        ListenerHealth.connected = true
         val preference = Preference(applicationContext)
         if (preference.isEnabled() && preference.needsForegroundService()) {
             appNotificationHelper?.updateNotification("AdSilence, listening for ads")?.run {
@@ -179,6 +185,7 @@ class NotificationListener : NotificationListenerService() {
             activeNotifications.orEmpty()
         } catch (e: SecurityException) {
             Log.w(TAG, "Notification access revoked during connection", e)
+            ListenerHealth.connected = false
             return
         }
         active.filter { it.isRingingAlarm() }.forEach { sessions.alarm(it.key, true) }
@@ -200,6 +207,7 @@ class NotificationListener : NotificationListenerService() {
     }
 
     override fun onListenerDisconnected() {
+        ListenerHealth.connected = false
         player.stop()
         sessions.disconnect()
         super.onListenerDisconnected()
@@ -219,6 +227,7 @@ class NotificationListener : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        ListenerHealth.connected = false
         settings.preferences.unregisterOnSharedPreferenceChangeListener(settingsListener)
         player.stop()
         handler.removeCallbacksAndMessages(null)
@@ -266,16 +275,30 @@ class NotificationListener : NotificationListenerService() {
     private fun processNotification(sbn: StatusBarNotification, old: Boolean = false) {
         val ringing = sbn.isRingingAlarm()
         sessions.alarm(sbn.key, ringing)
+        if (ringing) diagnostics.record(R.string.diag_alarm)
         if (ringing || !settings.isEnabled()) return
         val pkg = sbn.packageName
         val app = AppNotification(applicationContext, sbn.notification, pkg)
         val type = app.getApp()
-        if (!settings.isAppConfigured(type, pkg)) return
+        if (!settings.isAppConfigured(type, pkg)) {
+            if (type != SupportedApps.INVALID) diagnostics.record(R.string.diag_disabled, pkg)
+            return
+        }
         val parser = NotificationParser(app)
         val notificationAd = parser.isAd()
         if (settings.isDebugLogEnabled()) parser.lastLogEntry?.let(LogManager::addLog)
         val ad = if (followsPlayer(pkg)) player.check(sbn.key, app, notificationAd, old) else notificationAd
-        sessions.update(sbn.key, pkg, ad, delayFor(type, pkg, ad))
+        update(sbn.key, pkg, ad, delayFor(type, pkg, ad))
+    }
+
+    private fun update(key: String, pkg: String, ad: Boolean, delay: Long) {
+        diagnostics.record(when {
+            sessions.alarmActive -> R.string.diag_alarm
+            !ad -> R.string.diag_playing
+            delay > 0 -> R.string.diag_delay
+            else -> R.string.diag_match
+        }, pkg)
+        sessions.update(key, pkg, ad, delay)
     }
 
     private fun delayFor(type: SupportedApps, pkg: String, ad: Boolean) =
@@ -293,10 +316,12 @@ class NotificationListener : NotificationListenerService() {
             LogManager.addLog(LogEntry(pkg, System.currentTimeMillis(), ad,
                 if (ad) "Ad started" else "Ad finished", "Reported by the player", "Player"))
         }
-        sessions.update(key, pkg, ad, delayFor(type, pkg, ad))
+        update(key, pkg, ad, delayFor(type, pkg, ad))
     }
 
-    private fun muteOutput(pkg: String) {
+    private fun muteOutput(pkg: String) = muteOutput(pkg, retry = false)
+
+    private fun muteOutput(pkg: String, retry: Boolean) {
         try {
             val casting = settings.isCastingMuteEnabled()
             val router = getSystemService(MEDIA_ROUTER_SERVICE) as? MediaRouter
@@ -312,17 +337,22 @@ class NotificationListener : NotificationListenerService() {
             }
             localMute = !remote && controller == null
             if (restoreVolume != null) {
+                diagnostics.record(R.string.diag_muted, pkg)
                 reportAudio(true)
                 checkMute(0)
+            } else if (!retry) {
+                // A mute that fails again would only fill the list.
+                diagnostics.record(R.string.diag_skip, pkg)
             }
         } catch (e: RuntimeException) {
+            if (!retry) diagnostics.record(R.string.diag_error, pkg)
             Log.e(TAG, "Could not mute output", e)
         }
     }
 
     /** The player sent the ad again. Mute again in case the first mute was ignored or undone. */
     private fun muteAgain(pkg: String) {
-        if (restoreVolume == null) muteOutput(pkg) else if (localMute) checkMute(0)
+        if (restoreVolume == null) muteOutput(pkg, retry = true) else if (localMute) checkMute(0)
     }
 
     /** Some phones refuse a mute without any error, so check that the sound is really off. */
@@ -340,9 +370,12 @@ class NotificationListener : NotificationListenerService() {
         if (attempt < CHECK_DELAYS.size) {
             handler.postAtTime({ checkMute(attempt + 1) }, checkToken,
                 android.os.SystemClock.uptimeMillis() + CHECK_DELAYS[attempt])
-        } else if (settings.isDebugLogEnabled()) {
-            LogManager.addLifecycleLog(LogEntry("AdSilence", System.currentTimeMillis(), true,
-                "Mute Blocked", "Ad detected, but the phone did not turn the sound off", "Error"))
+        } else {
+            diagnostics.record(R.string.diag_blocked)
+            if (settings.isDebugLogEnabled()) {
+                LogManager.addLifecycleLog(LogEntry("AdSilence", System.currentTimeMillis(), true,
+                    "Mute Blocked", "Ad detected, but the phone did not turn the sound off", "Error"))
+            }
         }
     }
 
@@ -352,8 +385,10 @@ class NotificationListener : NotificationListenerService() {
         restoreVolume = null
         try {
             restore()
+            diagnostics.record(R.string.diag_release)
             reportAudio(false)
         } catch (e: RuntimeException) {
+            diagnostics.record(R.string.diag_error)
             Log.e(TAG, "Could not restore output", e)
         }
         if (localMute) checkUnmute(restore, 0)
@@ -364,6 +399,7 @@ class NotificationListener : NotificationListenerService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         if (audioManager?.isStreamMute(AudioManager.STREAM_MUSIC) != true) return
         if (attempt == CHECK_DELAYS.size) {
+            diagnostics.record(R.string.diag_unmute_blocked)
             if (settings.isDebugLogEnabled()) {
                 LogManager.addLifecycleLog(LogEntry("AdSilence", System.currentTimeMillis(), false,
                     "Unmute Blocked", "Ad finished, but the phone did not turn the sound back on", "Error"))

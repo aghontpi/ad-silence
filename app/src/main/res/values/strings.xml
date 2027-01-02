@@ -14,7 +14,6 @@
     <string name="grant_notification_posting_permission_button">Grant Notification Posting Permission</string>
     <string name="permission_granted">ALREADY GRANTED</string>
     <string name="granted">GRANTED</string>
-    <string name="app_status">Enable (mute ads)</string>
     <string name="app_status_permission_not_granted">Enable (Grant Permission first)</string>
     <string name="about">About</string>
     <string name="select_apps">Select apps</string>
@@ -140,4 +139,31 @@
     <string name="miui_autostart_ignore">Ignore</string>
     <string name="unmute_delay">Unmute delay (ms)</string>
     <string name="unmute_delay_help">Waits after the ad. 0 unmutes at once.</string>
+    <string name="listener_disabled">Muting is off</string>
+    <string name="listener_ready">Listening for ads</string>
+    <string name="listener_waiting">Waiting for notification access to connect</string>
+    <string name="reconnect">Reconnect listener</string>
+    <string name="reconnect_hint">If still disconnected, turn notification access off and on again.</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="no_events">No monitored notifications yet. Check Select apps and start playback.</string>
+    <string name="diag_timeout">No ad updates for 3 minutes. Session expired.</string>
+    <string name="diag_alarm">Alarm detected. Muting suspended.</string>
+    <string name="diag_disabled">App disabled in Select apps</string>
+    <string name="diag_playing">Playing normally, not an ad</string>
+    <string name="copy_report">Copy report</string>
+    <string name="report_copied">Copied. Paste it into your bug report.</string>
+    <string name="diagnostics_help">What do these messages mean? <![CDATA[<a href="https://github.com/aghontpi/ad-silence/wiki/Diagnostics">View guide</a>]]></string>
+    <string name="log_service">Service</string>
+    <string name="log_not_ad">Not an ad</string>
+    <string name="log_empty">Empty notification</string>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
+    <string name="diag_delay">Ad matched with a configured delay</string>
+    <string name="diag_match">Ad matched</string>
+    <string name="diag_muted">Mute command sent</string>
+    <string name="diag_skip">Already silent or volume control unavailable</string>
+    <string name="diag_release">Mute session ended</string>
+    <string name="diag_error">Audio or status update failed</string>
+    <string name="diag_blocked">The phone did not turn the sound off</string>
+    <string name="diag_unmute_blocked">The phone did not turn the sound back on</string>
 </resources>
