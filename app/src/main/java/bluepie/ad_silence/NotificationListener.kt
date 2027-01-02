@@ -38,6 +38,7 @@ class NotificationListener : NotificationListenerService() {
     private lateinit var memory: MuteMemory
     private lateinit var castMemory: CastMemory
     private val pause by lazy { MutePause(settings) }
+    private val refreshWidget: () -> Unit = { SilenceWidget.refresh(this) }
     private val pauseTask = Runnable { updatePause() }
 
     /** Brings the sound back when a pause starts, and looks for a playing ad when it ends. */
@@ -83,6 +84,7 @@ class NotificationListener : NotificationListenerService() {
         memory = MuteMemory(applicationContext)
         castMemory = CastMemory(applicationContext)
         settings.preferences.registerOnSharedPreferenceChangeListener(settingsListener)
+        ListenerHealth.observe(refreshWidget)
         if (pause.active) updatePause()
 
         Log.v(TAG, "listener created")
@@ -263,6 +265,7 @@ class NotificationListener : NotificationListenerService() {
 
     override fun onDestroy() {
         ListenerHealth.connected = false
+        ListenerHealth.remove(refreshWidget)
         settings.preferences.unregisterOnSharedPreferenceChangeListener(settingsListener)
         player.stop()
         handler.removeCallbacksAndMessages(null)

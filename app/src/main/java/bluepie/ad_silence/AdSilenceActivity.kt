@@ -196,6 +196,8 @@ class AdSilenceActivity : Activity() {
         }
         findViewById<View>(R.id.app_controls_container)?.visibility = visibility
 
+        SilenceWidget.refresh(this)
+
         if (!hasNotificationAccess) {
             findViewById<View>(R.id.battery_optimization_container)?.visibility = View.GONE
         }
@@ -345,6 +347,7 @@ class AdSilenceActivity : Activity() {
             val toChange: Boolean = !preference.isEnabled()
             preference.setEnabled(toChange)
             refreshHealth()
+            SilenceWidget.refresh(this)
             
             if (toChange) {
                 // Turning ON
