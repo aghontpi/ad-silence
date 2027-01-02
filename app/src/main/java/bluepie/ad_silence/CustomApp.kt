@@ -5,5 +5,6 @@ data class CustomApp(
     val packageName: String,
     val keywords: List<String>,
     var isEnabled: Boolean = true,
-    val unmuteDelay: Long = 0
+    val unmuteDelay: Long = 0,
+    val muteDelay: Long = 0
 )

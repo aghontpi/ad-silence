@@ -54,6 +54,10 @@ class Utils {
     fun isJioSaavnInstalled(context: Context) =
         isPackageInstalled(context, context.getString(R.string.jio_saavn_pkg_name))
 
+    /** With crossfade, Spotify announces the ad before the song has finished (#345). */
+    fun getMuteDelay(packageName: String, preference: Preference): Long =
+        preference.getCustomApps().find { it.packageName == packageName }?.muteDelay ?: 0L
+
     fun getUnmuteDelay(app: SupportedApps, packageName: String? = null, preference: Preference? = null): Long {
         val custom = preference?.getCustomApps()?.find { it.packageName == packageName }
         return custom?.unmuteDelay ?: when (app) {

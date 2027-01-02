@@ -1023,6 +1023,7 @@ class AdSilenceActivity : Activity() {
                 pkgEdit.alpha = 0.5f
             }
             dialogView.findViewById<EditText>(R.id.et_keywords).setText(appToEdit.keywords.joinToString(", "))
+            dialogView.findViewById<EditText>(R.id.et_mute_delay).setText(appToEdit.muteDelay.toString())
             dialogView.findViewById<EditText>(R.id.et_unmute_delay).setText(appToEdit.unmuteDelay.toString())
         } else {
             titleView.text = getString(R.string.add_custom_app)
@@ -1076,8 +1077,10 @@ class AdSilenceActivity : Activity() {
 
             val unmuteDelayText = dialogView.findViewById<EditText>(R.id.et_unmute_delay).text.toString()
             val unmuteDelay = unmuteDelayText.toLongOrNull() ?: 0L
+            val muteDelay = (dialogView.findViewById<EditText>(R.id.et_mute_delay).text.toString()
+                .toLongOrNull() ?: 0L).coerceIn(0L, 60_000L)
             val keywords = keywordsText.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-            val customApp = CustomApp(appName, packageName, keywords, appToEdit?.isEnabled ?: true, unmuteDelay)
+            val customApp = CustomApp(appName, packageName, keywords, appToEdit?.isEnabled ?: true, unmuteDelay, muteDelay)
 
             if (appToEdit != null && appToEdit.packageName != packageName) {
                 preference.removeCustomApp(appToEdit.packageName)
