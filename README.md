@@ -59,6 +59,12 @@ Wiki: https://github.com/aghontpi/ad-silence/wiki/Custom_App_Wiki
 8. (Optional) Enter **Unmute Delay** to wait before unmuting (useful for some apps).
 9. Click on "Save" button.
 
+**Mute Delay and Unmute Delay** (Mute Delay is available from v0.8.2):
+
+<p>
+<img src="./sample/mute_delay.png" alt="Mute Delay and Unmute Delay in the app editor" height="auto" width="400px"/>
+</p>
+
 > **Note:**
 > - The app will be muted if the notification contains a keyword, or if all three text fields are empty and `allow-keyword-empty` is configured.
 > - Will unmute the app if the notification does not contain the keywords.
@@ -74,12 +80,6 @@ Wiki: https://github.com/aghontpi/ad-silence/wiki/Custom_App_Wiki
 > **Deleting:**
 > - click on "select apps" to view custom apps
 > - click on the delete icon to delete it.
-
-**Mute Delay and Unmute Delay** (Mute Delay is available from v0.8.2):
-
-<p>
-<img src="./sample/mute_delay.png" alt="Mute Delay and Unmute Delay in the app editor" height="auto" width="400px"/>
-</p>
 
 ## Debug Log
 
