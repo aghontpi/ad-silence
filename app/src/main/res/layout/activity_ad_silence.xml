@@ -123,30 +123,35 @@
         <LinearLayout style="@style/ButtonRow">
 
             <Button
-                android:id="@+id/diagnostics"
+                android:id="@+id/statistics"
                 style="@style/HalfButton"
-                android:text="@string/diagnostics" />
+                android:text="@string/statistics" />
 
             <Button
-                android:id="@+id/debug_log_btn"
+                android:id="@+id/diagnostics"
                 style="@style/HalfButton"
                 android:layout_marginStart="8dp"
-                android:text="@string/debug_log" />
+                android:text="@string/diagnostics" />
         </LinearLayout>
 
         <LinearLayout style="@style/ButtonRow">
 
             <Button
-                android:id="@+id/settings_btn"
+                android:id="@+id/debug_log_btn"
                 style="@style/HalfButton"
-                android:text="@string/settings" />
+                android:text="@string/debug_log" />
 
             <Button
-                android:id="@+id/about_btn"
+                android:id="@+id/settings_btn"
                 style="@style/HalfButton"
                 android:layout_marginStart="8dp"
-                android:text="@string/about" />
+                android:text="@string/settings" />
         </LinearLayout>
+
+        <Button
+            android:id="@+id/about_btn"
+            style="@style/ActionButton"
+            android:text="@string/about" />
 
         <Button
             android:id="@+id/miui_autostart_btn"

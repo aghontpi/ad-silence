@@ -131,4 +131,7 @@
     <string name="paused">Silenziamento sospeso</string>
     <string name="pause_minutes">%1$d minuti</string>
     <string name="resume_now">Riprendi ora · pausa fino alle %1$s</string>
+    <string name="statistics">Statistiche</string>
+    <string name="totals">Pause pubblicitarie silenziate: %1$d\nTempo senza audio: %2$s\n\nGli annunci consecutivi contano come una sola pausa.</string>
+    <string name="reset_stats">Cancellare tutte le statistiche?</string>
 </resources>
