@@ -170,4 +170,7 @@
     <string name="paused">Muting paused</string>
     <string name="pause_minutes">%1$d minutes</string>
     <string name="resume_now">Resume now · paused until %1$s</string>
+    <string name="statistics">Statistics</string>
+    <string name="totals">Ad breaks muted: %1$d\nTime without sound: %2$s\n\nAds played one after another count as one break.</string>
+    <string name="reset_stats">Clear all statistics?</string>
 </resources>

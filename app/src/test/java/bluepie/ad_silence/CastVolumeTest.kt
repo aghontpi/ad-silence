@@ -63,6 +63,16 @@ class CastVolumeTest {
             it.onListenerConnected()
         }
 
+    @Test fun adsMutedOnTheCastDeviceAreCounted() {
+        MuteStatistics(listener).reset()
+        spotify("Advertisement")
+        advance()
+        spotify("Song")
+        advance()
+        assertEquals(1L, MuteStatistics(listener).count)
+        assertTrue(MuteStatistics(listener).duration >= 600)
+    }
+
     @Test fun castVolumeComesBackAfterTheAd() {
         spotify("Advertisement")
         assertEquals(0, CastPlayer.volume)

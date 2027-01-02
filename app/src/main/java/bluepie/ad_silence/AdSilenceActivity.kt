@@ -59,6 +59,9 @@ class AdSilenceActivity : Activity() {
         configureMiuiAutostartButton()
         findViewById<Button>(R.id.background_activity_btn)?.setOnClickListener { showBackgroundActivityDialog() }
         findViewById<Button>(R.id.pause).setOnClickListener { MutePause(Preference(this)).choose(this) }
+        findViewById<Button>(R.id.statistics).setOnClickListener {
+            (NotificationListener.instance?.statistics ?: MuteStatistics(this)).show(this)
+        }
         findViewById<Button>(R.id.diagnostics).setOnClickListener {
             (NotificationListener.instance?.diagnostics ?: Diagnostics()).show(this)
         }

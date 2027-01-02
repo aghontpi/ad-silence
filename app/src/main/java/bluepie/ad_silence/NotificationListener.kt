@@ -19,6 +19,7 @@ class NotificationListener : NotificationListenerService() {
     private var appNotificationHelper: AppNotificationHelper? = null
     private val handler = Handler(Looper.getMainLooper())
     internal val diagnostics = Diagnostics()
+    internal val statistics by lazy { MuteStatistics(applicationContext) }
     private val watchdog = MuteWatchdog(handler, ::releaseStaleAd)
     private fun releaseStaleAd(key: String) {
         diagnostics.record(R.string.diag_timeout)
@@ -376,6 +377,7 @@ class NotificationListener : NotificationListenerService() {
             localMute = !remote && controller == null
             if (restoreVolume != null) {
                 diagnostics.record(R.string.diag_muted, pkg)
+                if (!localMute) statistics.begin()
                 reportAudio(true)
                 checkMute(0)
             } else if (!retry) {
@@ -397,14 +399,14 @@ class NotificationListener : NotificationListenerService() {
     private fun checkMute(attempt: Int) {
         handler.removeCallbacksAndMessages(checkToken)
         if (restoreVolume == null || !localMute) return
-        if (audioManager?.isLocalMuted() != false) return
+        if (isSilent()) return
         Log.w(TAG, "The sound is still on, muting again")
         try {
             audioManager?.sendMute(settings)
         } catch (e: RuntimeException) {
             Log.e(TAG, "Could not mute output", e)
         }
-        if (audioManager?.isLocalMuted() != false) return
+        if (isSilent()) return
         if (attempt < CHECK_DELAYS.size) {
             handler.postAtTime({ checkMute(attempt + 1) }, checkToken,
                 android.os.SystemClock.uptimeMillis() + CHECK_DELAYS[attempt])
@@ -417,10 +419,18 @@ class NotificationListener : NotificationListenerService() {
         }
     }
 
+    /** Counts the ad only when the sound is really off, not when the phone ignored the mute. */
+    private fun isSilent(): Boolean {
+        if (audioManager?.isLocalMuted() == false) return false
+        statistics.begin()
+        return true
+    }
+
     private fun restoreOutput() {
         handler.removeCallbacksAndMessages(checkToken)
         val restore = restoreVolume ?: return
         restoreVolume = null
+        statistics.end()
         try {
             restore()
             diagnostics.record(R.string.diag_release)
