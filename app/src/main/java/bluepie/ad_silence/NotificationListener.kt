@@ -182,7 +182,7 @@ class NotificationListener : NotificationListenerService() {
             return
         }
         active.filter { it.isRingingAlarm() }.forEach { sessions.alarm(it.key, true) }
-        active.forEach { processNotification(it) }
+        active.forEach { processNotification(it, old = true) }
         if (restoreVolume == null) restoreAfterKill()
         Log.v(TAG, "notification listener connected")
         if (preference.isDebugLogEnabled()) {
@@ -263,7 +263,7 @@ class NotificationListener : NotificationListenerService() {
         sessions.remove(key)
     }
 
-    private fun processNotification(sbn: StatusBarNotification) {
+    private fun processNotification(sbn: StatusBarNotification, old: Boolean = false) {
         val ringing = sbn.isRingingAlarm()
         sessions.alarm(sbn.key, ringing)
         if (ringing || !settings.isEnabled()) return
@@ -274,7 +274,7 @@ class NotificationListener : NotificationListenerService() {
         val parser = NotificationParser(app)
         val notificationAd = parser.isAd()
         if (settings.isDebugLogEnabled()) parser.lastLogEntry?.let(LogManager::addLog)
-        val ad = if (followsPlayer(pkg)) player.check(sbn.key, app, notificationAd) else notificationAd
+        val ad = if (followsPlayer(pkg)) player.check(sbn.key, app, notificationAd, old) else notificationAd
         sessions.update(sbn.key, pkg, ad, delayFor(type, pkg, ad))
     }
 
