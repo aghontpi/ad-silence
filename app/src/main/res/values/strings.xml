@@ -197,7 +197,7 @@
     <string name="single_keyword">Enter one keyword without commas.</string>
     <string name="invalid_delay">Enter a whole number from 0 to 60000 ms.</string>
     <string name="invalid_keywords">Enter at least one keyword.</string>
-    <string name="widget_description">Shows whether ads are muted, and turns muting on or off.</string>
+    <string name="widget_description">Turns ad muting on or off</string>
     <string name="widget_open">Set up</string>
     <string name="widget_resume">Resume</string>
     <string name="widget_disable">Turn off</string>
