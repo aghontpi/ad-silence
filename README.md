@@ -197,9 +197,9 @@ You can keep the debug log enabled always, it will not affect the performance of
     <img src="./sample/1.png" alt="enable" height="400px" width="auto"/> 
     <img src="./sample/2.png" alt="configure apps" height="400px" width="auto"/> 
     <img src="./sample/3.png" alt="add custom app with mute and unmute delay" height="400px" width="auto"/>
-    <img src="./sample/4.png" alt="custom apps" height="400px" width="auto"/> 
-    <img src="./sample/5.png" alt="edit custom apps" height="400px" width="auto"/> 
-    <img src="./sample/6.png" alt="edit custom apps" height="400px" width="auto"/> 
+    <img src="./sample/4.png" alt="debug log and keyword test" height="400px" width="auto"/> 
+    <img src="./sample/5.png" alt="settings" height="400px" width="auto"/> 
+    <img src="./sample/6.png" alt="about" height="400px" width="auto"/> 
   </p>
 
 ## How this works
