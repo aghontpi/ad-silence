@@ -8,14 +8,13 @@
     <string name="permission_granted">GIÀ CONCESSO</string>
     <string name="granted">CONCESSO</string>
     <string name="grant_notification_posting_permission_text_view">Android 13 e versioni successive richiedono l\'autorizzazione alla pubblicazione delle notifiche</string>
-    <string name="app_status">Abilita (muta gli annunci)</string>
-    <string name="about">informazioni</string>
-    <string name="select_apps">seleziona le app</string>
+    <string name="about">Informazioni</string>
+    <string name="select_apps">Seleziona le app</string>
     <string name="about_window_text">\"Ad-silence\" silenzia la pubblicità su Accuradio, Spotify, Spotify-Lite, Tidal, Pandora, Soundcloud e qualsiasi app configurata dall\'utente. Funziona utilizzando le notifiche inviate da queste app. Vengono utilizzate solo le notifiche di queste app per l\'identificazione, le quali vengono immediatamente scartate. Questa app è OpenSource; puoi controllare il codice sorgente su GitHub: <![CDATA[<a href="https://github.com/aghontpi/ad-silence/">https://github.com/aghontpi/ad-silence/</a>]]>
         <![CDATA[<br/><br/>]]>
 
         <![CDATA[<b>
-        Progettata per essere minimale &amp; leggera, ~150KB.</b>]]>
+        Progettata per essere minimale &amp; leggera, ~200KB.</b>]]>
 
         <![CDATA[<br/><br/>]]>
 
@@ -53,10 +52,10 @@
     <string name="custom_app_overlay_hint">Suggerimento: usa il nome del pacchetto di un\'app preconfigurata (come Spotify) per aggiungere parole chiave extra per il blocco degli annunci.</string>
     <string name="custom_app_list_hint">Annunci persi? Per le app preconfigurate esistenti, puoi anche utilizzare \'Aggiungi app personalizzata\' qui sotto per definire nuove parole chiave di rilevamento.</string>
     <string name="app_name_label">Nome dell\'app</string>
-    <string name="app_name_hint">Inserisci il titolo dell\'applicazione.</string>
+    <string name="app_name_hint">Titolo app</string>
     <string name="package_name_label">Nome pacchetto</string>
-    <string name="package_name_hint">es. com.example.app</string>
-    <string name="keywords_label">Parole chiave</string>
+    <string name="package_name_hint">com.example.app</string>
+    <string name="keywords_label">Parole chiave, separate da virgole</string>
     <string name="keywords_description">Separa più parole chiave con virgole.</string>
     <string name="keywords_hint">Parole chiave (separate da virgola). Usa allow-keyword-empty se titolo, testo e sottotesto sono vuoti.</string>
     <string name="cancel">ANNULLA</string>
@@ -89,8 +88,80 @@
     <string name="reset_app_configuration">Ripristina configurazione app</string>
     <string name="reset_custom_app_message_format">Sei sicuro? Le tue modifiche per %1$s verranno ripristinate ai valori predefiniti.</string>
     <string name="miui_autostart_title">Abilita l\'avvio automatico</string>
-    <string name="miui_autostart_message">Sui dispositivi Xiaomi/MIUI, abilita l\'avvio automatico per mantenere Ad-silence attivo in background.</string>
+    <string name="miui_autostart_message">Ad-silence non è attivo in background. Abilita l\'avvio automatico per silenziare gli annunci. Se è già abilitato, tocca Ignora e non ti verrà più chiesto.</string>
     <string name="miui_autostart_button">Apri impostazioni</string>
     <string name="miui_autostart_settings">Impostazioni di avvio automatico</string>
     <string name="miui_autostart_ignore">Ignora</string>
+    <string name="background_activity">Consenti attività in background</string>
+    <string name="background_activity_important">Importante: alcuni telefoni fermano Ad-silence quando lo schermo è spento. Consenti l\'attività in background per continuare a silenziare gli annunci.</string>
+    <string name="background_activity_message">Alcuni telefoni fermano Ad-silence quando lo schermo è spento, quindi gli annunci non vengono silenziati.\n\nNella schermata successiva, apri l\'opzione della batteria e scegli \'Consenti attività in background\', \'Senza limitazioni\' o \'Nessuna restrizione\'. Il nome cambia da telefono a telefono.</string>
+    <string name="background_activity_open_failed">Impossibile aprire le impostazioni. Apri Impostazioni, poi App, poi Ad-silence.</string>
+    <string name="mute_delay">Ritardo muto (ms)</string>
+    <string name="mute_delay_help">Attende la dissolvenza. 0 silenzia subito, massimo 60000.</string>
+    <string name="unmute_delay">Ritardo riattivazione (ms)</string>
+    <string name="unmute_delay_help">Attende dopo l’annuncio. 0 riattiva subito.</string>
+    <string name="listener_disabled">Silenziamento disattivato</string>
+    <string name="listener_ready">In ascolto degli annunci</string>
+    <string name="listener_waiting">In attesa della connessione alle notifiche</string>
+    <string name="reconnect">Riconnetti il servizio</string>
+    <string name="reconnect_hint">Se il servizio non si connette, disattiva e riattiva l’accesso alle notifiche.</string>
+    <string name="diagnostics">Diagnostica</string>
+    <string name="no_events">Nessuna notifica monitorata. Controlla le app e avvia la riproduzione.</string>
+    <string name="diag_timeout">Nessun aggiornamento per 3 minuti. Sessione scaduta.</string>
+    <string name="diag_alarm">Sveglia attiva. Silenziamento sospeso.</string>
+    <string name="diag_disabled">App disattivata nella selezione</string>
+    <string name="diag_playing">Riproduzione normale, nessun annuncio</string>
+    <string name="copy_report">Copia rapporto</string>
+    <string name="report_copied">Copiato. Incollalo nella segnalazione.</string>
+    <string name="diagnostics_help">Cosa significano questi messaggi? <![CDATA[<a href="https://github.com/aghontpi/ad-silence/wiki/Diagnostics">Guarda la guida</a>]]></string>
+    <string name="log_service">Servizio</string>
+    <string name="log_not_ad">Non è un annuncio</string>
+    <string name="log_empty">Notifica vuota</string>
+    <string name="expanded">Espanso</string>
+    <string name="collapsed">Compresso</string>
+    <string name="diag_delay">Annuncio rilevato con ritardo configurato</string>
+    <string name="diag_match">Annuncio rilevato</string>
+    <string name="diag_muted">Comando di silenziamento inviato</string>
+    <string name="diag_skip">Audio già disattivato o volume non regolabile</string>
+    <string name="diag_release">Silenziamento terminato</string>
+    <string name="diag_error">Errore audio o di aggiornamento dello stato</string>
+    <string name="diag_blocked">Il telefono non ha disattivato l’audio</string>
+    <string name="diag_unmute_blocked">Il telefono non ha riattivato l’audio</string>
+    <string name="pause">Sospendi silenziamento</string>
+    <string name="paused">Silenziamento sospeso</string>
+    <string name="pause_minutes">%1$d minuti</string>
+    <string name="resume_now">Riprendi ora · pausa fino alle %1$s</string>
+    <string name="statistics">Statistiche</string>
+    <string name="totals">Pause pubblicitarie silenziate: %1$d\nTempo senza audio: %2$s\n\nGli annunci consecutivi contano come una sola pausa.</string>
+    <string name="reset_stats">Cancellare tutte le statistiche?</string>
+    <string name="transfer">Backup e ripristino</string>
+    <string name="transfer_scope">Salva in un file le app selezionate, le parole chiave e i ritardi, oppure caricali da un file. Registri e statistiche non sono inclusi.</string>
+    <string name="export_rules">Esporta</string>
+    <string name="import_rules">Importa</string>
+    <string name="replace_rules">Sostituire le app selezionate, le parole chiave e i ritardi con quelli di questo file?</string>
+    <string name="saved_rules">Backup salvato</string>
+    <string name="loaded_rules">Backup caricato</string>
+    <string name="transfer_error">Impossibile caricare il file. Controlla che sia un backup di Ad-silence.</string>
+    <string name="save_error">Impossibile salvare il backup. Prova un’altra cartella.</string>
+    <string name="diag_clean">Nessun annuncio rilevato</string>
+    <string name="sample_title">Titolo notifica</string>
+    <string name="sample_text">Testo</string>
+    <string name="sample_sub">Sottotitolo</string>
+    <string name="sample_big">Testo esteso</string>
+    <string name="try_keywords">Prova parole chiave</string>
+    <string name="try_keywords_help">Scrivi il testo di una notifica per vedere se le parole chiave la rilevano.</string>
+    <string name="check_match">Verifica</string>
+    <string name="long_press_keyword">Tieni premuta una notifica per creare una parola chiave.</string>
+    <string name="pick_keyword">Scegli il testo della notifica</string>
+    <string name="review_keyword">Mantieni solo la parola chiave</string>
+    <string name="review_rule">Rivedi regola</string>
+    <string name="single_keyword">Inserisci una parola chiave senza virgole.</string>
+    <string name="invalid_delay">Inserisci un numero intero da 0 a 60000 ms.</string>
+    <string name="invalid_keywords">Inserisci almeno una parola chiave.</string>
+    <string name="widget_description">Attiva o disattiva il silenziamento</string>
+    <string name="widget_open">Configura</string>
+    <string name="widget_resume">Riprendi</string>
+    <string name="widget_disable">Disattiva</string>
+    <string name="widget_enable">Attiva</string>
+    <string name="no_browser">Nessuna app trovata per aprire questo link.</string>
 </resources>

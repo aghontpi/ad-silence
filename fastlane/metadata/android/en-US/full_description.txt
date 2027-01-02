@@ -2,9 +2,15 @@
 
 - Mute ads on <b>Accuradio</b>, <b>Spotify</b> (Full & Lite), <b>Pandora</b>, <b>Soundcloud</b> or <b>Any app</b> with Custom App Option
 - <b>Casting Support</b>: Supports casting (Google Chromecast, etc)
-- <b>Fully Configurable</b>: Edit preloaded apps, add new custom apps, and adjust keywords or unmute delays for precise control.
+- <b>Fully Configurable</b>: Edit preloaded apps, add new custom apps, and adjust keywords, mute delays or unmute delays for precise control.
+- <b>Pause muting</b> for 5, 15 or 30 minutes, it comes back by itself
+- <b>Quick Settings button and home screen widget</b> to turn it on or off
+- <b>Keyword tools</b>: Test keywords before saving them, or create one from a Debug Log entry.
+- <b>Diagnostics</b>: See why an ad was or was not muted.
+- <b>Statistics</b>: See how many ad breaks were muted and for how long.
+- <b>Backup & restore</b> your apps, keywords and delays
 - <b>Debug Log View</b>: Integrated logging for easy troubleshooting.
-- Minimal UI & Lightweight (~ 150KB)
+- Minimal UI & Lightweight (~ 200KB)
 - No bloat/external dependencies
 - All locally processed, no data collection
 - No inapp purchases or ads

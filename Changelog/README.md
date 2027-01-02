@@ -5,6 +5,38 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v0.8.2] - (Jan 2, 2027)
+
+**_Stable - requires Android 5 or higher_**
+
+## Added
+
+- **Pause muting**: Pause for 5, 15 or 30 minutes, it comes back by itself.
+- **Home screen widget**: Shows the status and turns muting on or off.
+- **Quick Settings button**: Turn Ad-silence on or off from the notification panel, Android 7 or higher ([#345](https://github.com/aghontpi/ad-silence/issues/345)).
+- **Mute delay**: Wait before muting, so the end of a song isn't cut off with crossfade ([#345](https://github.com/aghontpi/ad-silence/issues/345)).
+- **Diagnostics**: Shows why an ad was or was not muted, with a report to copy into an issue.
+- **Statistics**: How many ad breaks were muted and for how long.
+- **Backup & restore**: Save your apps, keywords and delays to a file, or load them from one.
+- **Keyword tools**: Test keywords before saving them, or create one from a Debug Log entry.
+- **Allow background activity**: A button to keep Ad-silence running on phones that stop it ([#366](https://github.com/aghontpi/ad-silence/issues/366)).
+
+## Updates
+
+- **Compact design**: Every screen and pop-up takes less space.
+- **App editor**: Shows a message for a missing keyword or a wrong mute delay.
+- **App size**: Around 200KB, the texts now say so ([#334](https://github.com/aghontpi/ad-silence/issues/334)).
+
+## Fixes
+
+- **Missed Spotify ads**: Follows the player when Spotify's notification is late ([#366](https://github.com/aghontpi/ad-silence/issues/366)).
+- **Songs muted by mistake**: Songs and playlists with "Spotify" in the name are no longer treated as ads ([#366](https://github.com/aghontpi/ad-silence/issues/366)).
+- **Sound staying off after an ad**: The volume comes back, also when the phone stops the app during an ad ([#381](https://github.com/aghontpi/ad-silence/issues/381), [#382](https://github.com/aghontpi/ad-silence/issues/382)).
+- **Alarms**: An alarm stays audible when Spotify plays an ad as the alarm sound ([#361](https://github.com/aghontpi/ad-silence/issues/361)).
+- **Casting**: No longer searches for Cast devices, and puts the Cast volume back after an ad ([#354](https://github.com/aghontpi/ad-silence/issues/354)).
+- **Xiaomi, Redmi and Poco**: Stops asking to turn on autostart again and again ([#349](https://github.com/aghontpi/ad-silence/issues/349)).
+- **Crashes**: Turning Ad-silence off while Android was not connected to it, and opening a link without a browser, no longer crash the app.
+
 ## [v0.8.1] - (Sep 27, 2026)
 
 **_Stable - requires Android 5 or higher_**

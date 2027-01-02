@@ -2,6 +2,7 @@ package bluepie.ad_silence
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.os.Build
 import android.util.Log
 import androidx.core.content.edit
 
@@ -12,6 +13,10 @@ class Preference(private val context: Context) {
         Context.MODE_PRIVATE
     )
 
+    internal val preferences: SharedPreferences get() = preference
+
+    /** Android 17 ignores volume changes from the background unless a foreground service is running. */
+    fun needsForegroundService() = isNotificationsEnabled() || Build.VERSION.SDK_INT >= 37
 
     @Suppress("PrivatePropertyName")
     private val APP_ENABLED = "appEnabled"
@@ -48,6 +53,8 @@ class Preference(private val context: Context) {
     private val HAS_DISABLED_HIBERNATION = "HasDisabledHibernation"
     private val HAS_DISABLED_HIBERNATION_DEFAULT = false
 
+    private val AUTOSTART_ACKNOWLEDGED = "autostartAcknowledged"
+
     private val DEBUG_LOG_ENABLED = "DebugLogEnabled"
     private val DEBUG_LOG_ENABLED_DEFAULT = false
 
@@ -57,7 +64,10 @@ class Preference(private val context: Context) {
     }
 
     fun setEnabled(status: Boolean) {
-        preference.edit { putBoolean(APP_ENABLED, status).commit() }
+        preference.edit(commit = true) {
+            if (!status) remove(MutePause.KEY)
+            putBoolean(APP_ENABLED, status)
+        }
         Log.v(TAG, "changing appStatus:  ${isEnabled()} -> $status")
     }
 
@@ -163,6 +173,11 @@ class Preference(private val context: Context) {
         }
     }
 
+    /** Android can't tell whether autostart is on, so remember that the user has dealt with it (#349). */
+    fun hasAcknowledgedAutostart(): Boolean = preference.getBoolean(AUTOSTART_ACKNOWLEDGED, false)
+
+    fun acknowledgeAutostart() = preference.edit { putBoolean(AUTOSTART_ACKNOWLEDGED, true) }
+
     fun isDebugLogEnabled(): Boolean {
         return preference.getBoolean(DEBUG_LOG_ENABLED, DEBUG_LOG_ENABLED_DEFAULT)
     }
@@ -243,7 +258,8 @@ class Preference(private val context: Context) {
                 }
                 val isEnabled = jsonObject.optBoolean("isEnabled", true)
                 val unmuteDelay = jsonObject.optLong("unmuteDelay", 0)
-                customApps.add(CustomApp(name, packageName, keywords, isEnabled, unmuteDelay))
+                val muteDelay = jsonObject.optLong("muteDelay", 0)
+                customApps.add(CustomApp(name, packageName, keywords, isEnabled, unmuteDelay, muteDelay))
             }
         } catch (e: Exception) {
             Log.e(TAG, "Error parsing custom apps", e)
@@ -279,6 +295,19 @@ class Preference(private val context: Context) {
 
     private fun saveCustomApps(apps: List<CustomApp>) {
         cachedCustomApps = apps
+        preference.edit { putString(CUSTOM_APPS, toJson(apps).toString()).commit() }
+    }
+
+    /** Replaces all app rules at once, so a playing ad is only checked against the complete new rules. */
+    internal fun replaceRules(switches: Map<String, Boolean>, apps: List<CustomApp>) {
+        cachedCustomApps = apps
+        preference.edit(commit = true) {
+            switches.forEach { (app, on) -> putBoolean(app, on) }
+            putString(CUSTOM_APPS, toJson(apps).toString())
+        }
+    }
+
+    internal fun toJson(apps: List<CustomApp>): org.json.JSONArray {
         val jsonArray = org.json.JSONArray()
         apps.forEach { app ->
             val jsonObject = org.json.JSONObject()
@@ -289,9 +318,10 @@ class Preference(private val context: Context) {
             jsonObject.put("keywords", keywordsArray)
             jsonObject.put("isEnabled", app.isEnabled)
             jsonObject.put("unmuteDelay", app.unmuteDelay)
+            jsonObject.put("muteDelay", app.muteDelay)
             jsonArray.put(jsonObject)
         }
-        preference.edit { putString(CUSTOM_APPS, jsonArray.toString()).commit() }
+        return jsonArray
     }
 }
 

@@ -4,11 +4,8 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.util.Log
 import android.widget.Switch
-import kotlin.RuntimeException
 
 class Utils {
     private val TAG = "Utils"
@@ -57,99 +54,91 @@ class Utils {
     fun isJioSaavnInstalled(context: Context) =
         isPackageInstalled(context, context.getString(R.string.jio_saavn_pkg_name))
 
-    fun isMusicMuted(context: Context, audoManager: AudioManager): Boolean {
-        if (Build.VERSION.SDK_INT >= 23) {
-            return audoManager.isStreamMute(AudioManager.STREAM_MUSIC)
-        } else {
-            val volume = try {
-                audoManager.getStreamVolume(AudioManager.STREAM_MUSIC)
-            } catch (e: RuntimeException) {
-                Log.v(
-                    TAG,
-                    "Could not retrieve stream volume for stream type " + AudioManager.STREAM_MUSIC
-                )
-                  if (Preference(context).isDebugLogEnabled()) {
-                    LogManager.addLog(LogEntry(
-                        appName = "AdSilence",
-                        timestamp = System.currentTimeMillis(),
-                        isAd = false,
-                        title = "Volume Check Error",
-                        text = "Could not retrieve stream volume (Runtime Exception)",
-                        subText = "Error"
-                    ))
-                }
-                audoManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            }
-            return volume == 0
-        }
-    }
-
-    fun mute(audioManager: AudioManager?, addNotificationHelper: AppNotificationHelper?, preference: Preference) {
-        if (preference.isMuteEntireDeviceEnabled() && Build.VERSION.SDK_INT >= 23) {
-             audioManager?.adjustVolume(AudioManager.ADJUST_MUTE, 0)
-        } else {
-             audioManager?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
-        }
-
-        if (preference.isDebugLogEnabled()) {
-            LogManager.addLifecycleLog(LogEntry(
-                appName = "AdSilence",
-                timestamp = System.currentTimeMillis(),
-                isAd = true,
-                title = "System Mute Executed",
-                text = "Mute command sent to AudioManager",
-                subText = "Action"
-            ))
-        }
-
-        this.updateNotification("AdSilence, ad-detected", preference, addNotificationHelper)
-    }
+    /** With crossfade, Spotify announces the ad before the song has finished (#345). */
+    fun getMuteDelay(packageName: String, preference: Preference): Long =
+        preference.getCustomApps().find { it.packageName == packageName }?.muteDelay ?: 0L
 
     fun getUnmuteDelay(app: SupportedApps, packageName: String? = null, preference: Preference? = null): Long {
-    if (preference != null && packageName != null) {
-        val delay = preference.getCustomApps().find { it.packageName == packageName }?.unmuteDelay
-        if (delay != null) {
-             return delay
-        }
-    }
-    return when (app) {
-        SupportedApps.SPOTIFY_LITE -> 540
-        SupportedApps.SPOTIFY -> 480
-        SupportedApps.JIO_SAAVN -> 0
-        else -> 0
-    }
-}
-
-    fun unmute(
-        audioManager: AudioManager?,
-        addNotificationHelper: AppNotificationHelper?,
-        app: SupportedApps,
-        preference: Preference
-    ) {
-        if (preference.isMuteEntireDeviceEnabled() && Build.VERSION.SDK_INT >= 23) {
-             audioManager?.adjustVolume(AudioManager.ADJUST_UNMUTE, 0)
-        } else {
-             audioManager?.adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_UNMUTE, 0)
-        }
-
-        if (preference.isDebugLogEnabled()) {
-            LogManager.addLifecycleLog(LogEntry(
-                appName = "AdSilence",
-                timestamp = System.currentTimeMillis(),
-                isAd = false,
-                title = "System Unmute Executed",
-                text = "Unmute command sent to AudioManager",
-                subText = "Action"
-            ))
-        }
-
-        this.updateNotification("AdSilence, listening for ads", preference, addNotificationHelper)
-    }
-
-    private fun updateNotification(msg: String, preference: Preference, addNotificationHelper: AppNotificationHelper?) {
-        if (preference.isNotificationsEnabled()) {
-            addNotificationHelper?.updateNotification(msg)
+        val custom = preference?.getCustomApps()?.find { it.packageName == packageName }
+        return custom?.unmuteDelay ?: when (app) {
+            SupportedApps.SPOTIFY_LITE -> 540
+            SupportedApps.SPOTIFY -> 480
+            else -> 0
         }
     }
 }
 
+@Suppress("DEPRECATION")
+internal fun AudioManager.muteLocal(
+    settings: Preference, memory: MuteMemory, sameRoute: () -> Boolean
+): (() -> Unit)? {
+    val stream = AudioManager.STREAM_MUSIC
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
+        // This API is reference counted. Each mute needs exactly one release.
+        if (getStreamVolume(stream) == 0) return null
+        setStreamMute(stream, true)
+        return { setStreamMute(stream, false) }
+    }
+    val original = getStreamVolume(stream)
+    val alreadyMuted = isStreamMute(stream)
+    // The app was killed during an ad, this mute is still ours to undo.
+    if (alreadyMuted && memory.active) return restoreLocal(memory.volume, memory.entireDevice, memory, sameRoute)
+    if (alreadyMuted) {
+        if (settings.isForceMuteNoCheckEnabled()) adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, 0)
+        return null
+    }
+    val entireDevice = settings.isMuteEntireDeviceEnabled()
+    memory.save(original, entireDevice)
+    if (entireDevice) adjustVolume(AudioManager.ADJUST_MUTE, 0)
+    else adjustStreamVolume(stream, AudioManager.ADJUST_MUTE, 0)
+    return restoreLocal(original, entireDevice, memory, sameRoute)
+}
+
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.M)
+private fun AudioManager.restoreLocal(
+    original: Int, entireDevice: Boolean, memory: MuteMemory, sameRoute: () -> Boolean
+): () -> Unit {
+    val stream = AudioManager.STREAM_MUSIC
+    fun adjust(direction: Int) {
+        if (entireDevice) adjustVolume(direction, 0)
+        else adjustStreamVolume(stream, direction, 0)
+    }
+    return {
+        if (entireDevice) {
+            adjust(AudioManager.ADJUST_UNMUTE)
+        } else if (isStreamMute(stream) || getStreamVolume(stream) == 0) {
+            adjust(AudioManager.ADJUST_UNMUTE)
+            // Some fine-grained volume implementations remain at zero after unmute.
+            if (needsVolumeRecovery(original, getStreamVolume(stream), sameRoute())) {
+                setStreamVolume(stream, original, 0)
+            }
+        }
+        if (!isStreamMute(stream)) memory.clear()
+    }
+}
+
+/** Turns the sound back on if the app was killed while it was muted for an ad. */
+internal fun AudioManager.restoreAfterKill(memory: MuteMemory) {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || !memory.active) return
+    if (isStreamMute(AudioManager.STREAM_MUSIC)) {
+        // The output may have changed since then, so only unmute and keep the volume as it is.
+        restoreLocal(memory.volume, memory.entireDevice, memory) { false }()
+    } else memory.clear()
+}
+
+internal fun AudioManager.isLocalMuted(): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.M ||
+        isStreamMute(AudioManager.STREAM_MUSIC) || getStreamVolume(AudioManager.STREAM_MUSIC) == 0
+
+internal fun AudioManager.sendMute(settings: Preference) {
+    if (settings.isMuteEntireDeviceEnabled()) adjustVolume(AudioManager.ADJUST_MUTE, 0)
+    else {
+        adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_MUTE, 0)
+        // OnePlus refuses ADJUST_MUTE from background apps while music plays, but allows the toggle.
+        // Never toggle when the sound is already off, that would turn it on.
+        if (!isLocalMuted()) adjustStreamVolume(AudioManager.STREAM_MUSIC, AudioManager.ADJUST_TOGGLE_MUTE, 0)
+    }
+}
+
+internal fun needsVolumeRecovery(original: Int, current: Int, sameRoute: Boolean): Boolean =
+    original > 0 && current == 0 && sameRoute

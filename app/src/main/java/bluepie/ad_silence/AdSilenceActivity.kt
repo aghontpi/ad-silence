@@ -4,12 +4,15 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
 import android.text.Html
@@ -17,7 +20,6 @@ import android.text.Html.fromHtml
 import android.text.method.LinkMovementMethod
 import android.util.Log
 import android.view.View
-import android.view.MotionEvent
 import android.widget.*
 import androidx.annotation.RequiresApi
 import androidx.core.app.ActivityCompat
@@ -29,6 +31,7 @@ class AdSilenceActivity : Activity() {
 
     private val TAG = "AdSilence.Activity"
     private val NOTIFICATION_PERMISSION_REQUEST_CODE = 1001
+    private val AUTOSTART_CHECK_DELAY = 3000L
     private var aboutDialog: AlertDialog? = null
     private var batteryOptimizationDialog: AlertDialog? = null
     private var debugLogDialog: AlertDialog? = null
@@ -37,11 +40,16 @@ class AdSilenceActivity : Activity() {
     private var deleteCustomAppDialog: AlertDialog? = null
     private var settingsDialog: AlertDialog? = null
     private var miuiAutostartDialog: AlertDialog? = null
+    private var backgroundActivityDialog: AlertDialog? = null
     private var hasOpenedAutostartSettings: Boolean = false
+    private val autostartHandler = Handler(Looper.getMainLooper())
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_ad_silence)
+        val metrics = resources.displayMetrics
+        val width = minOf((410 * metrics.density).toInt(), metrics.widthPixels - (24 * metrics.density).toInt())
+        window.setLayout(width, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
         configurePermission()
         configureToggle()
         configureAdditionalViews()
@@ -50,6 +58,54 @@ class AdSilenceActivity : Activity() {
         configureBatteryOptimization()
         updatePermissionGatedUi()
         configureMiuiAutostartButton()
+        findViewById<Button>(R.id.background_activity_btn)?.setOnClickListener { showBackgroundActivityDialog() }
+        findViewById<Button>(R.id.pause).setOnClickListener { MutePause(Preference(this)).choose(this) }
+        findViewById<Button>(R.id.transfer).setOnClickListener { transfer.choose(this) }
+        findViewById<Button>(R.id.statistics).setOnClickListener {
+            (NotificationListener.instance?.statistics ?: MuteStatistics(this)).show(this)
+        }
+        findViewById<Button>(R.id.diagnostics).setOnClickListener {
+            (NotificationListener.instance?.diagnostics ?: Diagnostics()).show(this)
+        }
+        findViewById<Button>(R.id.reconnect).setOnClickListener {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) startNotificationService()
+            else startActivity(Intent(getString(R.string.notification_listener_settings_intent)))
+            Toast.makeText(this, R.string.reconnect_hint, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private val transfer by lazy { ConfigurationTransfer(Preference(applicationContext)) }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        val backup = requestCode == ConfigurationTransfer.EXPORT || requestCode == ConfigurationTransfer.IMPORT
+        if (backup && resultCode == RESULT_OK) data?.data?.let { transfer.handle(this, requestCode, it) }
+    }
+
+    private val showReconnect = Runnable { findViewById<View>(R.id.reconnect).visibility = View.VISIBLE }
+
+    private val refreshHealth: () -> Unit = {
+        val status = ListenerHealth.status(this)
+        findViewById<TextView>(R.id.status_subtitle).setText(status)
+        findViewById<Button>(R.id.pause).run {
+            isEnabled = status == R.string.listener_ready || status == R.string.paused
+            text = MutePause(Preference(this@AdSilenceActivity)).label(this@AdSilenceActivity)
+        }
+        // Connecting takes a moment after the app starts, so only offer this when it does not come.
+        autostartHandler.removeCallbacks(showReconnect)
+        if (status == R.string.listener_waiting) autostartHandler.postDelayed(showReconnect, 3000)
+        else findViewById<View>(R.id.reconnect).visibility = View.GONE
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ListenerHealth.observe(refreshHealth)
+    }
+
+    override fun onStop() {
+        ListenerHealth.remove(refreshHealth)
+        autostartHandler.removeCallbacks(showReconnect)
+        super.onStop()
     }
 
     override fun onResume() {
@@ -66,6 +122,19 @@ class AdSilenceActivity : Activity() {
         updatePermissionGatedUi()
         configureMiuiAutostartButton()
         checkAndPromptForMiuiAutostart()
+    }
+
+    override fun onPause() {
+        autostartHandler.removeCallbacksAndMessages(null)
+        super.onPause()
+    }
+
+    /** The Quick Settings tile may have turned the app on or off while it was open. */
+    override fun onWindowFocusChanged(hasFocus: Boolean) {
+        super.onWindowFocusChanged(hasFocus)
+        if (hasFocus && checkNotificationListenerPermission(applicationContext)) {
+            findViewById<Switch>(R.id.status_toggle)?.isChecked = Preference(applicationContext).isEnabled()
+        }
     }
 
     override fun onDestroy() {
@@ -103,6 +172,7 @@ class AdSilenceActivity : Activity() {
             Log.v(TAG, "Dismissing miui autostart dialog")
             miuiAutostartDialog!!.dismiss()
         }
+        backgroundActivityDialog?.dismiss()
     }
 
     private fun configurePermission() {
@@ -118,9 +188,16 @@ class AdSilenceActivity : Activity() {
         val hasNotificationAccess = checkNotificationListenerPermission(applicationContext)
         val visibility = if (hasNotificationAccess) View.VISIBLE else View.GONE
 
+        findViewById<View>(R.id.background_activity_container)?.visibility = visibility
         findViewById<View>(R.id.notification_updates_container)?.visibility = visibility
         findViewById<View>(R.id.notification_update_help)?.visibility = visibility
+        // Nothing left to grant, so leave the room for the controls.
+        listOf(R.id.grant_permission, R.id.permission_issue_info, R.id.access_intro).forEach {
+            findViewById<View>(it)?.visibility = if (hasNotificationAccess) View.GONE else View.VISIBLE
+        }
         findViewById<View>(R.id.app_controls_container)?.visibility = visibility
+
+        SilenceWidget.refresh(this)
 
         if (!hasNotificationAccess) {
             findViewById<View>(R.id.battery_optimization_container)?.visibility = View.GONE
@@ -139,6 +216,7 @@ class AdSilenceActivity : Activity() {
                 false -> {
                     findViewById<TextView>(R.id.status_subtitle)?.text =
                         getString(R.string.app_status_permission_not_granted)
+                    this.text = getString(R.string.grant_permission_button)
                     this.isEnabled = true
                     this.setOnClickListener {
                         Log.v(TAG, "Opening Notification Settings")
@@ -262,13 +340,15 @@ class AdSilenceActivity : Activity() {
             statusSubtitle?.text = getString(R.string.app_status_permission_not_granted)
             return
         } else {
-            statusSubtitle?.text = getString(R.string.app_status)
+            refreshHealth()
             utils.enableSwitch(statusToggle)
         }
 
         statusToggle.setOnClickListener {
             val toChange: Boolean = !preference.isEnabled()
             preference.setEnabled(toChange)
+            refreshHealth()
+            SilenceWidget.refresh(this)
             
             if (toChange) {
                 // Turning ON
@@ -300,6 +380,14 @@ class AdSilenceActivity : Activity() {
 
     }
 
+    private fun openLink(link: Int) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(link))))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_browser, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun configureAdditionalViews() {
 
         val utils = Utils()
@@ -320,17 +408,11 @@ class AdSilenceActivity : Activity() {
         findViewById<Button>(R.id.about_btn)?.setOnClickListener {
             layoutInflater.inflate(R.layout.about, null)?.run {
                 this.findViewById<Button>(R.id.github_button).setOnClickListener {
-                    Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse(getString(R.string.github_link))
-                    ).run { startActivity(this) }
+                    openLink(R.string.github_link)
                 }
 
                 this.findViewById<Button>(R.id.report_issue_btn)?.setOnClickListener {
-                    Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse(context.getString(R.string.github_issues_link))
-                    ).run { startActivity(this) }
+                    openLink(R.string.github_issues_link)
                 }
 
                 this.findViewById<TextView>(R.id.about_text_view).also {
@@ -853,7 +935,7 @@ class AdSilenceActivity : Activity() {
 
             val switch = Switch(this)
             switch.isChecked = customApp.isEnabled
-            switch.minHeight = (48 * resources.displayMetrics.density).toInt()
+            switch.minHeight = (40 * resources.displayMetrics.density).toInt()
             val switchParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
@@ -866,11 +948,12 @@ class AdSilenceActivity : Activity() {
             val editIcon = ImageView(this)
             editIcon.setImageResource(R.drawable.ic_edit)
             val iconParams = LinearLayout.LayoutParams(
-                (48 * resources.displayMetrics.density).toInt(),
-                (48 * resources.displayMetrics.density).toInt()
+                (40 * resources.displayMetrics.density).toInt(),
+                (40 * resources.displayMetrics.density).toInt()
             )
             editIcon.layoutParams = iconParams
-            editIcon.setPadding(16, 16, 16, 16)
+            val iconPadding = (10 * resources.displayMetrics.density).toInt()
+            editIcon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
             editIcon.setOnClickListener {
                 showAddCustomAppDialog(customApp) {
                     populateCustomApps(container, preference)
@@ -880,7 +963,7 @@ class AdSilenceActivity : Activity() {
             val deleteIcon = ImageView(this)
             deleteIcon.setImageResource(R.drawable.ic_delete)
             deleteIcon.layoutParams = iconParams
-            deleteIcon.setPadding(16, 16, 16, 16)
+            deleteIcon.setPadding(iconPadding, iconPadding, iconPadding, iconPadding)
             deleteIcon.setOnClickListener {
                 val dialogView = layoutInflater.inflate(R.layout.dialog_delete_custom_app, null)
                 deleteCustomAppDialog = AlertDialog.Builder(this)
@@ -934,6 +1017,15 @@ class AdSilenceActivity : Activity() {
         preference: Preference, 
         onSuccess: () -> Unit = {}
     ) {
+        val appToEdit = preloadedRule(app, preference) ?: return
+        showAddCustomAppDialog(appToEdit, isPreloaded = true) {
+            populateCustomApps(container, preference)
+            onSuccess()
+        }
+    }
+
+    /** The saved rule of a built-in app, or its default one. */
+    private fun preloadedRule(app: SupportedApps, preference: Preference): CustomApp? {
         val pkgNameId = when (app) {
             SupportedApps.ACCURADIO -> R.string.accuradio_pkg_name
             SupportedApps.SPOTIFY -> R.string.spotify_package_name
@@ -943,7 +1035,7 @@ class AdSilenceActivity : Activity() {
             SupportedApps.LiveOne -> R.string.liveOne_package_name
             SupportedApps.Soundcloud -> R.string.soundcloud_package_name
             SupportedApps.JIO_SAAVN -> R.string.jio_saavn_pkg_name
-            else -> return
+            else -> return null
         }
         val pkgName = getString(pkgNameId)
         val appNameId = when(app) {
@@ -955,25 +1047,20 @@ class AdSilenceActivity : Activity() {
             SupportedApps.LiveOne -> R.string.liveone
             SupportedApps.Soundcloud -> R.string.soundcloud
             SupportedApps.JIO_SAAVN -> R.string.jio_saavn
-             else -> return
+             else -> return null
         }
         val appName = getString(appNameId)
 
         val customApps = preference.getCustomApps()
         val existingApp = customApps.find { it.packageName == pkgName }
         
-        val appToEdit = existingApp ?: CustomApp(
+        return existingApp ?: CustomApp(
             name = appName,
             packageName = pkgName,
             keywords = DefaultAppConfig.getDefaultKeywords(app, applicationContext),
             isEnabled = true, 
             unmuteDelay = Utils().getUnmuteDelay(app, pkgName, preference)
         )
-        
-        showAddCustomAppDialog(appToEdit, isPreloaded = true) {
-            populateCustomApps(container, preference)
-            onSuccess()
-        }
     }
 
     private fun showResetConfirmationDialog(appName: String, onConfirm: () -> Unit) {
@@ -1019,6 +1106,7 @@ class AdSilenceActivity : Activity() {
                 pkgEdit.alpha = 0.5f
             }
             dialogView.findViewById<EditText>(R.id.et_keywords).setText(appToEdit.keywords.joinToString(", "))
+            dialogView.findViewById<EditText>(R.id.et_mute_delay).setText(appToEdit.muteDelay.toString())
             dialogView.findViewById<EditText>(R.id.et_unmute_delay).setText(appToEdit.unmuteDelay.toString())
         } else {
             titleView.text = getString(R.string.add_custom_app)
@@ -1029,26 +1117,28 @@ class AdSilenceActivity : Activity() {
             this.movementMethod = LinkMovementMethod.getInstance()
         }
 
-        dialogView.findViewById<EditText>(R.id.et_keywords)?.setOnTouchListener { v, event ->
-            if (v.id == R.id.et_keywords) {
-                val scrollView = dialogView.findViewById<ScrollView>(R.id.sv_content)
-                scrollView.requestDisallowInterceptTouchEvent(true)
-                when (event.action and MotionEvent.ACTION_MASK) {
-                    MotionEvent.ACTION_UP -> scrollView.requestDisallowInterceptTouchEvent(false)
-                }
-            }
-            false
-        }
-
         dialogView.findViewById<Button>(R.id.btn_cancel)?.setOnClickListener {
             dialog.dismiss()
         }
 
 
 
+        val keywordsField = dialogView.findViewById<EditText>(R.id.et_keywords)
+        /** Shows what is wrong instead of saving an app without keywords. */
+        fun readKeywords(): List<String>? = parseKeywords(keywordsField.text.toString()).ifEmpty {
+            keywordsField.error = getString(R.string.invalid_keywords)
+            keywordsField.requestFocus()
+            null
+        }
+
+        dialogView.findViewById<Button>(R.id.try_keywords).setOnClickListener {
+            val words = readKeywords() ?: return@setOnClickListener
+            previewKeywords(dialogView.findViewById<EditText>(R.id.et_package_name).text.toString().trim(), words)
+        }
+
         dialogView.findViewById<Button>(R.id.btn_save)?.setOnClickListener {
-            val appName = dialogView.findViewById<EditText>(R.id.et_app_name).text.toString()
-            val packageName = dialogView.findViewById<EditText>(R.id.et_package_name).text.toString()
+            val appName = dialogView.findViewById<EditText>(R.id.et_app_name).text.toString().trim()
+            val packageName = dialogView.findViewById<EditText>(R.id.et_package_name).text.toString().trim()
             val keywordsText = dialogView.findViewById<EditText>(R.id.et_keywords).text.toString()
 
             if (appName.isBlank() || packageName.isBlank() || keywordsText.isBlank()) {
@@ -1072,8 +1162,15 @@ class AdSilenceActivity : Activity() {
 
             val unmuteDelayText = dialogView.findViewById<EditText>(R.id.et_unmute_delay).text.toString()
             val unmuteDelay = unmuteDelayText.toLongOrNull() ?: 0L
-            val keywords = keywordsText.split(",").map { it.trim() }.filter { it.isNotEmpty() }
-            val customApp = CustomApp(appName, packageName, keywords, appToEdit?.isEnabled ?: true, unmuteDelay)
+            val muteDelayField = dialogView.findViewById<EditText>(R.id.et_mute_delay)
+            val muteDelay = muteDelayField.text.toString().ifBlank { "0" }.toLongOrNull()?.takeIf { it in 0..60_000 }
+            if (muteDelay == null) {
+                muteDelayField.error = getString(R.string.invalid_delay)
+                muteDelayField.requestFocus()
+                return@setOnClickListener
+            }
+            val keywords = readKeywords() ?: return@setOnClickListener
+            val customApp = CustomApp(appName, packageName, keywords, appToEdit?.isEnabled ?: true, unmuteDelay, muteDelay)
 
             if (appToEdit != null && appToEdit.packageName != packageName) {
                 preference.removeCustomApp(appToEdit.packageName)
@@ -1098,6 +1195,8 @@ class AdSilenceActivity : Activity() {
 
 
 
+        // Keep Cancel and Save above the keyboard.
+        dialog.window?.setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
         
         addCustomAppDialog = dialog
@@ -1133,8 +1232,18 @@ class AdSilenceActivity : Activity() {
             Log.e(TAG, "Error setting uptime text", e)
         }
     
-        val adapter = LogAdapter(LogManager.getLogs())
+        val adapter = LogAdapter(this, LogManager.getLogs())
         listView.adapter = adapter
+
+        listView.setOnItemLongClickListener { _, _, position, _ ->
+            val log = adapter.getItem(position)
+            val settings = Preference(applicationContext)
+            val type = preloadedApp(log.appName)
+            val rule = preloadedRule(type, settings) ?: settings.getCustomApps().find { it.packageName == log.appName }
+            rule != null && captureKeyword(log, rule) {
+                showAddCustomAppDialog(it, isPreloaded = type != SupportedApps.INVALID)
+            }
+        }
 
         listView.setOnItemClickListener { _, _, position, _ ->
             val log = adapter.getItem(position)
@@ -1175,6 +1284,7 @@ class AdSilenceActivity : Activity() {
                 val preference = Preference(applicationContext)
                 if (!preference.isCastingMuteEnabled()) {
                     castingStatusTextView?.text = "Casting settings turned off"
+                    castingStatusTextView?.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0)
                     castingStatusTextView?.visibility = View.VISIBLE
                     return
                 }
@@ -1225,10 +1335,12 @@ class AdSilenceActivity : Activity() {
                 }
                 
                 if (isStatusExpanded) {
-                    castingStatusTextView?.text = "$summaryText ▼\n$sb"
+                    castingStatusTextView?.text = "$summaryText\n$sb"
                 } else {
-                    castingStatusTextView?.text = "$summaryText (Expand) ▶"
+                    castingStatusTextView?.text = summaryText
                 }
+                castingStatusTextView?.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0,
+                    if (isStatusExpanded) R.drawable.ic_collapse else R.drawable.ic_expand, 0)
                 castingStatusTextView?.visibility = View.VISIBLE
             }
             // Assign to ref
@@ -1252,7 +1364,7 @@ class AdSilenceActivity : Activity() {
                     updateCastingStatus()
                 }
             }
-            mediaRouter?.addCallback(MediaRouter.ROUTE_TYPE_LIVE_AUDIO, mediaRouterCallback!!, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
+            mediaRouter?.addCallback(MediaRouter.ROUTE_TYPE_LIVE_AUDIO, mediaRouterCallback!!)
 
         } catch (e: Exception) {
             Log.e(TAG, "Error initializing MediaRouter for debug dialog", e)
@@ -1548,6 +1660,33 @@ class AdSilenceActivity : Activity() {
                Build.MANUFACTURER.equals("poco", ignoreCase = true)
     }
 
+    private fun showBackgroundActivityDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_background_usage, null)
+        val dialog = AlertDialog.Builder(this).setView(dialogView).create()
+        dialogView.findViewById<TextView>(R.id.tv_dialog_title).setText(R.string.background_activity)
+        dialogView.findViewById<TextView>(R.id.tv_dialog_message).setText(R.string.background_activity_message)
+        dialogView.findViewById<Button>(R.id.btn_open_settings).setOnClickListener {
+            dialog.dismiss()
+            openAppInfo()
+        }
+        dialogView.findViewById<Button>(R.id.btn_cancel).setOnClickListener { dialog.dismiss() }
+        dialog.window?.setBackgroundDrawableResource(android.R.color.transparent)
+        backgroundActivityDialog = dialog
+        dialog.setOnDismissListener { backgroundActivityDialog = null }
+        dialog.show()
+    }
+
+    /** Every phone has this page, and the battery setting for the app is on it. */
+    private fun openAppInfo() {
+        try {
+            startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                android.net.Uri.fromParts("package", packageName, null)))
+        } catch (e: android.content.ActivityNotFoundException) {
+            Log.e(TAG, "Could not open app info", e)
+            Toast.makeText(this, R.string.background_activity_open_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun configureMiuiAutostartButton() {
         findViewById<Button>(R.id.miui_autostart_btn)?.apply {
             visibility = if (isXiaomi()) View.VISIBLE else View.GONE
@@ -1564,6 +1703,7 @@ class AdSilenceActivity : Activity() {
                 )
             }
             startActivity(intent)
+            Preference(applicationContext).acknowledgeAutostart()
             hasOpenedAutostartSettings = true
         } catch (e: Exception) {
             Log.e(TAG, "Failed to open MIUI Autostart settings", e)
@@ -1579,23 +1719,27 @@ class AdSilenceActivity : Activity() {
         // If we just came back from Autostart settings, try to restart the service
         if (hasOpenedAutostartSettings) {
              Log.v(TAG, "Returned from Autostart Settings. Attempting to restart service.")
-             startNotificationService()
+             if (preference.isEnabled() && checkNotificationListenerPermission(applicationContext)) startNotificationService()
              hasOpenedAutostartSettings = false
              return // Don't show dialog immediately again
         }
 
-        // Only checking if
-        // 1. App is enabled
-        // 2. Notification permission is granted (so we expect service to run)
-        // 3. Service instance is null (it's not running)
-        
-        if (preference.isEnabled() && 
-            checkNotificationListenerPermission(applicationContext) && 
-            NotificationListener.instance == null) {
-                
-            Log.v(TAG, "MIUI Device detected & Service not running. Prompting Autostart.")
-            showMiuiAutostartDialog()
-        }
+        // Only ask if
+        // 1. The user has not dealt with autostart yet
+        // 2. App is enabled
+        // 3. Notification permission is granted (so we expect service to run)
+        // 4. Service instance is still null after a few seconds. Android connects it shortly after the
+        //    app is opened, so right away it is null even when autostart is on.
+        fun shouldAsk() = !preference.hasAcknowledgedAutostart() && preference.isEnabled() &&
+            checkNotificationListenerPermission(applicationContext) &&
+            NotificationListener.instance == null
+
+        if (shouldAsk()) autostartHandler.postDelayed({
+            if (shouldAsk()) {
+                Log.v(TAG, "MIUI Device detected & Service not running. Prompting Autostart.")
+                showMiuiAutostartDialog()
+            }
+        }, AUTOSTART_CHECK_DELAY)
     }
 
     private fun showMiuiAutostartDialog() {
@@ -1621,6 +1765,7 @@ class AdSilenceActivity : Activity() {
         val ignoreBtn = dialogView.findViewById<Button>(R.id.btn_cancel)
         ignoreBtn.text = getString(R.string.miui_autostart_ignore)
         ignoreBtn.setOnClickListener {
+            Preference(applicationContext).acknowledgeAutostart()
             dialog.dismiss()
         }
 

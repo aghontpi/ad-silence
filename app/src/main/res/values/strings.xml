@@ -14,10 +14,9 @@
     <string name="grant_notification_posting_permission_button">Grant Notification Posting Permission</string>
     <string name="permission_granted">ALREADY GRANTED</string>
     <string name="granted">GRANTED</string>
-    <string name="app_status">Enable (mute ads)</string>
     <string name="app_status_permission_not_granted">Enable (Grant Permission first)</string>
-    <string name="about">about</string>
-    <string name="select_apps">select apps</string>
+    <string name="about">About</string>
+    <string name="select_apps">Select apps</string>
     <string name="accuradio" translatable="false">Accuradio</string>
     <string name="spotify" translatable="false">Spotify</string>
     <string name="tidal" translatable="false">Tidal</string>
@@ -25,7 +24,7 @@
         <![CDATA[<br/><br/>]]>
 
         <![CDATA[<b>
-        Designed to be minimal &amp; lightweight, ~150KB.</b>]]>
+        Designed to be minimal &amp; lightweight, ~200KB.</b>]]>
 
         <![CDATA[<br/><br/>]]>
 
@@ -83,10 +82,12 @@
     <string name="custom_app_overlay_hint">Tip: Use the package name of a pre-configured app (like Spotify) to add extra ad-blocking keywords.</string>
     <string name="custom_app_list_hint">Missed ads? For existing preconfigured apps, you can also use \'Add Custom App\' below to define new detection keywords.</string>
     <string name="app_name_label">App Name</string>
-    <string name="app_name_hint">Enter the application title.</string>
+    <string name="app_name_hint">App title</string>
     <string name="package_name_label">Package Name</string>
-    <string name="package_name_hint">e.g., com.example.app</string>
-    <string name="keywords_label">Keywords</string>
+    <string name="package_name_hint">com.example.app</string>
+    <string name="mute_delay">Mute delay (ms)</string>
+    <string name="mute_delay_help">Lets a crossfade finish. 0 mutes at once, 60000 at most.</string>
+    <string name="keywords_label">Keywords, separated by commas</string>
     <string name="keywords_description">Separate multiple keywords with commas.</string>
     <string name="keywords_hint">Detection Keywords (comma separated). Enter allow-keyword-empty without quotes for empty title, text, &amp; subtext.</string>
     <string name="cancel">CANCEL</string>
@@ -124,10 +125,82 @@
     <string name="jio_saavn_ad_string" translatable="false">Advertisement</string>
     <string name="jio_saavn" translatable="false">Jio Saavn</string>
 
+    <!-- Background activity, for all phones -->
+    <string name="background_activity">Allow background activity</string>
+    <string name="background_activity_important">Important: some phones stop Ad-silence when the screen is off. Allow background activity so ads are still muted.</string>
+    <string name="background_activity_message">Some phones stop Ad-silence when the screen is off, so ads are not muted.\n\nOn the next screen, open the battery option and choose \'Allow background activity\', \'Unrestricted\' or \'No restrictions\'. The name is different on each phone.</string>
+    <string name="background_activity_open_failed">Could not open the settings. Please open your phone\'s Settings, then Apps, then Ad-silence.</string>
+
     <!-- MIUI Autostart Strings -->
     <string name="miui_autostart_title">Enable Autostart</string>
-    <string name="miui_autostart_message">On Xiaomi/MIUI devices, you must enable \'Autostart\' for Ad-silence to work reliability in the background. Please enable it in the next screen.</string>
+    <string name="miui_autostart_message">Ad-silence isn\'t running in the background. Turn on Autostart so ads are muted. If it\'s already on, tap Ignore and you won\'t be asked again.</string>
     <string name="miui_autostart_button">Open Settings</string>
     <string name="miui_autostart_settings">Autostart settings</string>
     <string name="miui_autostart_ignore">Ignore</string>
+    <string name="unmute_delay">Unmute delay (ms)</string>
+    <string name="unmute_delay_help">Waits after the ad. 0 unmutes at once.</string>
+    <string name="listener_disabled">Muting is off</string>
+    <string name="listener_ready">Listening for ads</string>
+    <string name="listener_waiting">Waiting for notification access to connect</string>
+    <string name="reconnect">Reconnect listener</string>
+    <string name="reconnect_hint">If still disconnected, turn notification access off and on again.</string>
+    <string name="diagnostics">Diagnostics</string>
+    <string name="no_events">No monitored notifications yet. Check Select apps and start playback.</string>
+    <string name="diag_timeout">No ad updates for 3 minutes. Session expired.</string>
+    <string name="diag_alarm">Alarm detected. Muting suspended.</string>
+    <string name="diag_disabled">App disabled in Select apps</string>
+    <string name="diag_playing">Playing normally, not an ad</string>
+    <string name="copy_report">Copy report</string>
+    <string name="report_copied">Copied. Paste it into your bug report.</string>
+    <string name="diagnostics_help">What do these messages mean? <![CDATA[<a href="https://github.com/aghontpi/ad-silence/wiki/Diagnostics">View guide</a>]]></string>
+    <string name="log_service">Service</string>
+    <string name="log_not_ad">Not an ad</string>
+    <string name="log_empty">Empty notification</string>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
+    <string name="diag_delay">Ad matched with a configured delay</string>
+    <string name="diag_match">Ad matched</string>
+    <string name="diag_muted">Mute command sent</string>
+    <string name="diag_skip">Already silent or volume control unavailable</string>
+    <string name="diag_release">Mute session ended</string>
+    <string name="diag_error">Audio or status update failed</string>
+    <string name="diag_blocked">The phone did not turn the sound off</string>
+    <string name="diag_unmute_blocked">The phone did not turn the sound back on</string>
+    <string name="pause">Pause muting</string>
+    <string name="paused">Muting paused</string>
+    <string name="pause_minutes">%1$d minutes</string>
+    <string name="resume_now">Resume now · paused until %1$s</string>
+    <string name="statistics">Statistics</string>
+    <string name="totals">Ad breaks muted: %1$d\nTime without sound: %2$s\n\nAds played one after another count as one break.</string>
+    <string name="reset_stats">Clear all statistics?</string>
+    <string name="transfer">Backup &amp; restore</string>
+    <string name="transfer_scope">Save your selected apps, keywords and delays to a file, or load them from one. Logs and statistics are not included.</string>
+    <string name="export_rules">Export</string>
+    <string name="import_rules">Import</string>
+    <string name="replace_rules">Replace your selected apps, keywords and delays with the ones in this file?</string>
+    <string name="saved_rules">Backup saved</string>
+    <string name="loaded_rules">Backup loaded</string>
+    <string name="transfer_error">Could not load this file. Check that it is an Ad-silence backup.</string>
+    <string name="save_error">Could not save the backup. Try another folder.</string>
+    <string name="diag_clean">No ad match</string>
+    <string name="sample_title">Notification title</string>
+    <string name="sample_text">Text</string>
+    <string name="sample_sub">Subtext</string>
+    <string name="sample_big">Expanded text</string>
+    <string name="try_keywords">Test keywords</string>
+    <string name="try_keywords_help">Type what a notification says to see if your keywords catch it.</string>
+    <string name="check_match">Check</string>
+    <string name="long_press_keyword">Hold a notification to create a keyword.</string>
+    <string name="pick_keyword">Choose notification text</string>
+    <string name="review_keyword">Keep only the ad keyword</string>
+    <string name="review_rule">Review rule</string>
+    <string name="single_keyword">Enter one keyword without commas.</string>
+    <string name="invalid_delay">Enter a whole number from 0 to 60000 ms.</string>
+    <string name="invalid_keywords">Enter at least one keyword.</string>
+    <string name="widget_description">Turns ad muting on or off</string>
+    <string name="widget_open">Set up</string>
+    <string name="widget_resume">Resume</string>
+    <string name="widget_disable">Turn off</string>
+    <string name="widget_enable">Turn on</string>
+    <string name="no_browser">No app found to open this link.</string>
 </resources>

@@ -17,37 +17,60 @@ class NotificationListener : NotificationListenerService() {
     private val TAG = "NotificationListenerService"
     private var audioManager: AudioManager? = null
     private var appNotificationHelper: AppNotificationHelper? = null
-    private var isMuted: Boolean = false
-    private var muteCount: Int = 0
     private val handler = Handler(Looper.getMainLooper())
-    private var unmuteRunnable: Runnable? = null
-    private lateinit var castMuteManager: CastMuteManager
-    
-    // MediaRouter related variables
-    private var mediaRouter: MediaRouter? = null
-    private var currentRoute: MediaRouter.RouteInfo? = null
-    private var originalRemoteVolume: Int = -1
-    private val mediaRouterCallback = object : MediaRouter.SimpleCallback() {
-        override fun onRouteSelected(router: MediaRouter, type: Int, route: MediaRouter.RouteInfo) {
-            currentRoute = route
-            Log.v(TAG, "MediaRouter: Route selected: ${route.name}, type: ${route.playbackType}")
-            // If route changes while muted, reset the original volume tracking
-            if (originalRemoteVolume != -1) {
-                originalRemoteVolume = -1
+    internal val diagnostics = Diagnostics()
+    internal val statistics by lazy { MuteStatistics(applicationContext) }
+    private val watchdog = MuteWatchdog(handler, ::releaseStaleAd)
+    private fun releaseStaleAd(key: String) {
+        diagnostics.record(R.string.diag_timeout)
+        sessions.remove(key)
+    }
+
+    private val sessions = AdSessions(
+        { task, delay -> handler.postDelayed(task, delay) },
+        { handler.removeCallbacks(it) }, ::muteOutput, ::restoreOutput, watchdog, ::muteAgain
+    )
+    private val player = PlayerWatch(handler, ::playerChanged)
+    private var restoreVolume: (() -> Unit)? = null
+    private var localMute = false
+    private val checkToken = Any()
+    private lateinit var settings: Preference
+    private lateinit var memory: MuteMemory
+    private lateinit var castMemory: CastMemory
+    private val pause by lazy { MutePause(settings) }
+    private val refreshWidget: () -> Unit = { SilenceWidget.refresh(this) }
+    private val pauseTask = Runnable { updatePause() }
+
+    /** Brings the sound back when a pause starts, and looks for a playing ad when it ends. */
+    private fun updatePause() {
+        handler.removeCallbacks(pauseTask)
+        val listening = ListenerHealth.connected && settings.isEnabled()
+        if (pause.active) {
+            player.stop()
+            sessions.clear()
+            handler.postDelayed(pauseTask, pause.remaining)
+        }
+        if (listening && settings.needsForegroundService()) {
+            try {
+                appNotificationHelper?.updateNotification(statusText())
+            } catch (e: SecurityException) {
+                Log.w(TAG, "Notification permission revoked", e)
             }
         }
+        if (listening && !pause.active) inspectActive()
+        ListenerHealth.refresh()
+    }
 
-        override fun onRouteUnselected(router: MediaRouter, type: Int, route: MediaRouter.RouteInfo) {
-            Log.v(TAG, "MediaRouter: Route unselected: ${route.name}")
-            if (currentRoute == route) {
-                currentRoute = null
-            }
-        }
+    private fun statusText(otherwise: String = "AdSilence, listening for ads") =
+        if (pause.active) getString(R.string.paused) else otherwise
 
-        override fun onRouteChanged(router: MediaRouter, route: MediaRouter.RouteInfo) {
-            if (currentRoute == route) {
-                Log.v(TAG, "MediaRouter: Route changed: ${route.name}, volume: ${route.volume}")
-            }
+    private val settingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (key == MutePause.KEY) updatePause()
+        sessions.clear { pkg ->
+            val type = applicationContext.preloadedApp(pkg)
+            settings.isEnabled() && settings.isAppConfigured(
+                if (type == SupportedApps.INVALID) SupportedApps.CUSTOM else type, pkg
+            )
         }
     }
 
@@ -57,19 +80,12 @@ class NotificationListener : NotificationListenerService() {
         startTime = System.currentTimeMillis()
         audioManager = applicationContext.getSystemService(AUDIO_SERVICE) as AudioManager
         appNotificationHelper = AppNotificationHelper(applicationContext)
-        castMuteManager = CastMuteManager(applicationContext)
-
-        // Initialize MediaRouter on main thread
-        handler.post {
-            try {
-                mediaRouter = applicationContext.getSystemService(android.content.Context.MEDIA_ROUTER_SERVICE) as MediaRouter
-                mediaRouter?.addCallback(MediaRouter.ROUTE_TYPE_LIVE_AUDIO, mediaRouterCallback, MediaRouter.CALLBACK_FLAG_PERFORM_ACTIVE_SCAN)
-                currentRoute = mediaRouter?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
-                Log.v(TAG, "MediaRouter initialized. Current route: ${currentRoute?.name}")
-            } catch (e: Exception) {
-                Log.e(TAG, "Failed to initialize MediaRouter", e)
-            }
-        }
+        settings = Preference(applicationContext)
+        memory = MuteMemory(applicationContext)
+        castMemory = CastMemory(applicationContext)
+        settings.preferences.registerOnSharedPreferenceChangeListener(settingsListener)
+        ListenerHealth.observe(refreshWidget)
+        if (pause.active) updatePause()
 
         Log.v(TAG, "listener created")
         if (Preference(applicationContext).isDebugLogEnabled()) {
@@ -101,22 +117,7 @@ class NotificationListener : NotificationListenerService() {
                     subText = "Lifecycle Event"
                 ))
             }
-            stopForeground(true)
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                Log.v(TAG, "API >= 24: Requesting Unbind.")
-                if (preference.isDebugLogEnabled()) {
-                    LogManager.addLifecycleLog(LogEntry(
-                        appName = "AdSilence",
-                        timestamp = System.currentTimeMillis(),
-                        isAd = false,
-                        title = "Service Unbind",
-                        text = "API >= 24: Requesting Unbind.",
-                        subText = "Lifecycle Event"
-                    ))
-                }
-                requestUnbind()
-            }
-            stopSelf() // Force the service to stop, then destroy
+            stopListening()
             return Service.START_NOT_STICKY
         } else if (intent?.action == "STOP_FOREGROUND") {
             Log.v(TAG, "Service received STOP_FOREGROUND.")
@@ -130,7 +131,7 @@ class NotificationListener : NotificationListenerService() {
                     subText = "Lifecycle Event"
                 ))
             }
-            stopForeground(true)
+            if (!preference.isEnabled() || !preference.needsForegroundService()) stopForeground(true)
         } else if (intent?.action == "START_SERVICE") {
             Log.v(TAG, "Service received START_SERVICE. Starting foreground.")
             if (preference.isDebugLogEnabled()) {
@@ -143,8 +144,8 @@ class NotificationListener : NotificationListenerService() {
                     subText = "Lifecycle Event"
                 ))
             }
-            if (preference.isNotificationsEnabled()) {
-                appNotificationHelper?.getNotificationBuilder("adSilence, service started")?.run {
+            if (preference.isEnabled() && preference.needsForegroundService()) {
+                appNotificationHelper?.getNotificationBuilder(statusText("adSilence, service started"))?.run {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         startForeground(NOTIFICATION_ID, this.build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
                     } else {
@@ -166,8 +167,8 @@ class NotificationListener : NotificationListenerService() {
                 ))
             }
 
-            if (preference.isNotificationsEnabled()) {
-                appNotificationHelper?.getNotificationBuilder("adSilence, service started")?.run {
+            if (preference.isEnabled() && preference.needsForegroundService()) {
+                appNotificationHelper?.getNotificationBuilder(statusText("adSilence, service started"))?.run {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                         startForeground(NOTIFICATION_ID, this.build(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
                     } else {
@@ -179,18 +180,45 @@ class NotificationListener : NotificationListenerService() {
         return Service.START_STICKY
     }
 
+    internal fun stopListening() {
+        sessions.clear()
+        stopForeground(true)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            ListenerHealth.connected = false
+            try {
+                requestUnbind()
+            } catch (e: SecurityException) {
+                // Android has already disconnected the listener, so there is nothing to unbind.
+                Log.w(TAG, "The listener is not connected", e)
+            }
+        }
+        stopSelf()
+    }
+
     override fun onListenerConnected() {
         super.onListenerConnected()
+        if (!settings.isEnabled()) restoreAfterKill()
+        if (!settings.isEnabled() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
+            stopListening()
+            return
+        }
+        ListenerHealth.connected = true
         val preference = Preference(applicationContext)
-        if (preference.isNotificationsEnabled()) {
-            appNotificationHelper?.updateNotification("AdSilence, listening for ads")?.run {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                    startForeground(NOTIFICATION_ID, this, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-                } else {
-                    startForeground(NOTIFICATION_ID, this) // persistent notification
+        if (preference.isEnabled() && preference.needsForegroundService()) {
+            appNotificationHelper?.updateNotification(statusText())?.run {
+                try {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                        startForeground(NOTIFICATION_ID, this, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+                    } else {
+                        startForeground(NOTIFICATION_ID, this) // persistent notification
+                    }
+                } catch (e: IllegalStateException) {
+                    Log.e(TAG, "Could not start the foreground service, Android 17 will ignore mutes", e)
                 }
             }
         }
+        if (!inspectActive()) return
+        if (restoreVolume == null) restoreAfterKill()
         Log.v(TAG, "notification listener connected")
         if (preference.isDebugLogEnabled()) {
             LogManager.addLifecycleLog(
@@ -206,7 +234,24 @@ class NotificationListener : NotificationListenerService() {
         }
     }
 
+    /** Looks at the notifications that are already there. Returns false without access to them. */
+    private fun inspectActive(): Boolean {
+        val active = try {
+            activeNotifications.orEmpty()
+        } catch (e: SecurityException) {
+            Log.w(TAG, "Notification access revoked during connection", e)
+            ListenerHealth.connected = false
+            return false
+        }
+        active.filter { it.isRingingAlarm() }.forEach { sessions.alarm(it.key, true) }
+        active.forEach { processNotification(it, old = true) }
+        return true
+    }
+
     override fun onListenerDisconnected() {
+        ListenerHealth.connected = false
+        player.stop()
+        sessions.disconnect()
         super.onListenerDisconnected()
         Log.v(TAG, "notification listener disconnected")
         if (Preference(applicationContext).isDebugLogEnabled()) {
@@ -224,17 +269,14 @@ class NotificationListener : NotificationListenerService() {
     }
 
     override fun onDestroy() {
+        ListenerHealth.connected = false
+        ListenerHealth.remove(refreshWidget)
+        settings.preferences.unregisterOnSharedPreferenceChangeListener(settingsListener)
+        player.stop()
+        handler.removeCallbacksAndMessages(null)
+        sessions.disconnect()
         super.onDestroy()
         instance = null
-        // Cleanup MediaRouter
-        handler.post {
-            try {
-                mediaRouter?.removeCallback(mediaRouterCallback)
-            } catch (e: Exception) {
-                Log.e(TAG, "Error removing MediaRouter callback", e)
-            }
-        }
-        
         Log.v(TAG, "listener destroyed")
         if (Preference(applicationContext).isDebugLogEnabled()) {
             LogManager.addLifecycleLog(
@@ -250,259 +292,216 @@ class NotificationListener : NotificationListenerService() {
         }
     }
 
+    private fun StatusBarNotification.isRingingAlarm(): Boolean =
+        notification.category == android.app.Notification.CATEGORY_ALARM &&
+            (notification.fullScreenIntent != null ||
+                notification.flags and android.app.Notification.FLAG_INSISTENT != 0)
+
     override fun onNotificationPosted(sbn: StatusBarNotification?) {
-        super.onNotificationPosted(sbn)
-        val preference = Preference(applicationContext)
-        
-        if (!preference.isEnabled()) {
+        sbn ?: return
+        // Before Android N, listener callbacks may arrive on a binder thread.
+        if (Looper.myLooper() == handler.looper) processNotification(sbn)
+        else handler.post { processNotification(sbn) }
+    }
+
+    override fun onNotificationRemoved(sbn: StatusBarNotification?) {
+        sbn ?: return
+        if (Looper.myLooper() == handler.looper) removeNotification(sbn.key)
+        else handler.post { removeNotification(sbn.key) }
+    }
+
+    private fun removeNotification(key: String) {
+        player.stop(key)
+        sessions.remove(key)
+    }
+
+    private fun processNotification(sbn: StatusBarNotification, old: Boolean = false) {
+        val ringing = sbn.isRingingAlarm()
+        sessions.alarm(sbn.key, ringing)
+        if (ringing) diagnostics.record(R.string.diag_alarm)
+        if (ringing || !settings.isEnabled()) return
+        val pkg = sbn.packageName
+        val app = AppNotification(applicationContext, sbn.notification, pkg)
+        val type = app.getApp()
+        if (!settings.isAppConfigured(type, pkg)) {
+            if (type != SupportedApps.INVALID) diagnostics.record(R.string.diag_disabled, pkg)
             return
         }
+        val parser = NotificationParser(app)
+        val notificationAd = parser.isAd()
+        if (settings.isDebugLogEnabled()) parser.lastLogEntry?.let(LogManager::addLog)
+        if (pause.active) {
+            diagnostics.record(R.string.paused, pkg)
+            return
+        }
+        val ad = if (followsPlayer(pkg)) player.check(sbn.key, app, notificationAd, old) else notificationAd
+        update(sbn.key, pkg, ad, delayFor(type, pkg, ad))
+    }
 
-        sbn?.let {
-            with(AppNotification(applicationContext, it.notification, sbn.packageName)) {
-                preference.isAppConfigured(this.getApp(), this.packageName).takeIf { b -> b }
-                    ?.run {
-                        val currentPackage = this@with.getApp()
-                        Log.v(TAG, "new notification posted: $currentPackage ($packageName)")
-                        Utils().run {
-                            val parser = NotificationParser(this@with)
-                            val isAd = parser.isAd()
-                            
-                            val isDebugEnabled = preference.isDebugLogEnabled()
-                            if (isDebugEnabled) {
-                                parser.lastLogEntry?.let { LogManager.addLog(it) }
-                            }
-                            
-                            when (isAd) {
-                                true -> {
-                                    // Cancel any pending unmute if a new ad is detected
-                                    unmuteRunnable?.let {
-                                        handler.removeCallbacks(it)
-                                        unmuteRunnable = null
-                                        Log.v(TAG, "New ad detected, cancelled pending unmute")
-                                        if (isDebugEnabled) {
-                                            LogManager.addLifecycleLog(LogEntry(
-                                                appName = "AdSilence",
-                                                timestamp = System.currentTimeMillis(),
-                                                isAd = true,
-                                                title = "Unmute Cancelled",
-                                                text = "Cancelled pending unmute for $currentPackage ($packageName)",
-                                                subText = "Action"
-                                            ))
-                                        }
-                                    }
+    private fun update(key: String, pkg: String, ad: Boolean, delay: Long) {
+        diagnostics.record(when {
+            sessions.alarmActive -> R.string.diag_alarm
+            !ad -> R.string.diag_playing
+            delay > 0 -> R.string.diag_delay
+            else -> R.string.diag_match
+        }, pkg)
+        sessions.update(key, pkg, ad, delay)
+    }
 
-                                    val isForceMuteNoCheckEnabled = preference.isForceMuteNoCheckEnabled()
-                                    var isMusicStreamMuted = this.isMusicMuted(applicationContext, audioManager!!)
-                                    
-                                    if (isForceMuteNoCheckEnabled) {
-                                        Log.v(TAG, "Force mute enabled, ignoring existing mute state")
-                                        isMusicStreamMuted = false
-                                    }
+    private fun delayFor(type: SupportedApps, pkg: String, ad: Boolean) =
+        if (ad) Utils().getMuteDelay(pkg, settings) else Utils().getUnmuteDelay(type, pkg, settings)
 
-                                    
-                                    // Check for casting
-                                    val route = currentRoute
-                                    var isCasting = false
-                                    if (preference.isCastingMuteEnabled()) {
-                                        isCasting = route != null && route.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE
-                                        // Fallback: If MediaRouter says local, check notifications for a casting token
-                                        if (!isCasting) {
-                                            val castController = getMediaControllerForCasting()
-                                            if (castController != null) {
-                                                isCasting = true
-                                                Log.v(TAG, "Casting detected via Notification Fallback")
-                                                if (isDebugEnabled) {
-                                                    LogManager.addLifecycleLog(LogEntry(
-                                                        appName = "AdSilence",
-                                                        timestamp = System.currentTimeMillis(),
-                                                        isAd = true,
-                                                        title = "Casting Detected",
-                                                        text = "Casting session detected via Notification Fallback",
-                                                        subText = "Detection"
-                                                    ))
-                                                }
-                                            }
-                                        }
-                                    }
-                                    
-                                    if (!isMuted || !isMusicStreamMuted) {
-                                        Log.v(TAG, "'MusicStream' muted? -> $isMusicStreamMuted")
-                                        Log.v(TAG, "Ad detected muting, state-> $isMuted to ${!isMuted}, currentPackage: $currentPackage")
-                                        
-                                        if (isCasting) {
-                                            if (route != null && route.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE) {
-                                                Log.v(TAG, "Casting detected on route: ${route.name}. Muting remote volume.")
-                                                if (isDebugEnabled) {
-                                                    LogManager.addLifecycleLog(LogEntry(
-                                                        appName = "AdSilence",
-                                                        timestamp = System.currentTimeMillis(),
-                                                        isAd = true,
-                                                        title = "Casting Mute (Remote)",
-                                                        text = "Muting remote volume on route: ${route.name}",
-                                                        subText = "Action"
-                                                    ))
-                                                }
-                                                handler.post {
-                                                    originalRemoteVolume = route.volume
-                                                    route.requestSetVolume(0)
-                                                }
-                                            } else {
-                                                if (castMuteManager.tryMute(this@NotificationListener)) {
-                                                    Log.v(TAG, "Muted via CastMuteManager (Notification Fallback)")
-                                                }
-                                            }
-                                        } else {
-                                            this.mute(audioManager, appNotificationHelper, preference)
-                                        }
-                                        
-                                        if (isDebugEnabled) {
-                                            LogManager.addLifecycleLog(LogEntry(
-                                                appName = "AdSilence",
-                                                timestamp = System.currentTimeMillis(),
-                                                isAd = true,
-                                                title = "Muted",
-                                                text = if (isCasting) "Muted remote cast on ${route?.name}" else "Muted audio for $currentPackage ($packageName)",
-                                                subText = "Action"
-                                            ))
-                                        }
-                                        isMuted = true
-                                        if (isMusicStreamMuted) muteCount = 0 else muteCount++
-                                    } else {
-                                        Log.v(
-                                            TAG,
-                                            "Ad detected but already muted, state-> $isMuted"
-                                        )
-                                    }
-                                }
-                                false -> {
-                                    isMuted.takeIf { b -> b }?.also {
-                                        // Instead of unmuting immediately, we schedule it to fix race condition, 
-                                        // https://github.com/aghontpi/ad-silence/pull/282#issue-3682929324
-                                        if (unmuteRunnable == null) {
-                                            unmuteRunnable = Runnable {
-                                                val route = this@NotificationListener.currentRoute
-                                                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) {
-                                                    Log.v(TAG, "Not an ad, Unmuting, < M")
-                                                    // for android 5 & 5.1, unmute has to be done, count x mutedCount
-                                                    // Check for casting (Route or Fallback)
-                                                    var isCasting = false
-                                                    var isRemoteRoute = false
-                                                    var currentRoute : MediaRouter.RouteInfo? = null
+    private fun followsPlayer(pkg: String) = applicationContext.preloadedApp(pkg).let {
+        it == SupportedApps.SPOTIFY || it == SupportedApps.SPOTIFY_LITE
+    }
 
-                                                    if (preference.isCastingMuteEnabled()) {
-                                                        currentRoute = this@NotificationListener.currentRoute
-                                                        isRemoteRoute = currentRoute != null && currentRoute.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE
-                                                        val fallbackController = if (!isRemoteRoute) getMediaControllerForCasting() else null
-                                                        isCasting = isRemoteRoute || fallbackController != null
-                                                    }
-                                                    
-                                                    while (muteCount > 0) {
-                                                        if (isCasting) {
-                                                            if (isRemoteRoute && currentRoute?.volumeHandling == MediaRouter.RouteInfo.PLAYBACK_VOLUME_VARIABLE && originalRemoteVolume != -1) {
-                                                                 val routeToRestore = currentRoute
-                                                                 Log.v(TAG, "Restoring remote volume to $originalRemoteVolume")
-                                                                 handler.post {
-                                                                     routeToRestore?.requestSetVolume(originalRemoteVolume)
-                                                                     originalRemoteVolume = -1
-                                                                 }
-                                                            } else {
-                                                                if (castMuteManager.tryUnmute(this@NotificationListener)) {
-                                                                    Log.v(TAG, "Unmuted via CastMuteManager (< M)")
-                                                                }
-                                                            }
-                                                        } else {
-                                                            castMuteManager.resetState()
-                                                            unmute(
-                                                                audioManager,
-                                                                appNotificationHelper,
-                                                                currentPackage,
-                                                                preference
-                                                            )
-                                                        }
-                                                        muteCount--
-                                                    }
-                                                    isMuted = false
-                                                } else {
-                                                    Log.v(TAG, "Not an ad, Unmuting, > M")
-                                                     // Check for casting (Route or Fallback) 
-                                                    var isCasting = false
-                                                    var isRemoteRoute = false
-                                                    var currentRoute : MediaRouter.RouteInfo? = null
+    /** The player moved to an ad or a song, the notification may be late or never come. */
+    private fun playerChanged(key: String, pkg: String, ad: Boolean) {
+        val type = applicationContext.preloadedApp(pkg)
+        if (!settings.isEnabled() || pause.active || !settings.isAppConfigured(type, pkg)) return
+        if (settings.isDebugLogEnabled()) {
+            LogManager.addLog(LogEntry(pkg, System.currentTimeMillis(), ad,
+                if (ad) "Ad started" else "Ad finished", "Reported by the player", "Player",
+                fromPlayer = true))
+        }
+        update(key, pkg, ad, delayFor(type, pkg, ad))
+    }
 
-                                                    if (preference.isCastingMuteEnabled()) {
-                                                        currentRoute = this@NotificationListener.currentRoute
-                                                        isRemoteRoute = currentRoute != null && currentRoute.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE
-                                                        val fallbackController = if (!isRemoteRoute) getMediaControllerForCasting() else null
-                                                        isCasting = isRemoteRoute || fallbackController != null
-                                                    }
+    private fun muteOutput(pkg: String) = muteOutput(pkg, retry = false)
 
-                                                    if (isCasting) {
-                                                         if (isRemoteRoute && currentRoute?.volumeHandling == MediaRouter.RouteInfo.PLAYBACK_VOLUME_VARIABLE && originalRemoteVolume != -1) {
-                                                             val routeToRestore = currentRoute
-                                                             Log.v(TAG, "Restoring remote volume to $originalRemoteVolume")
-                                                             handler.post {
-                                                                 routeToRestore?.requestSetVolume(originalRemoteVolume)
-                                                                 originalRemoteVolume = -1
-                                                             }
-                                                         } else {
-                                                             if (castMuteManager.tryUnmute(this@NotificationListener)) {
-                                                                 Log.v(TAG, "Unmuted via CastMuteManager")
-                                                             }
-                                                         }
-                                                    } else {
-                                                            castMuteManager.resetState()
-                                                            unmute(
-                                                                audioManager,
-                                                                appNotificationHelper,
-                                                                currentPackage,
-                                                                preference
-                                                            )
-                                                        }
-                                                    }
-                                                    isMuted = false
+    private fun muteOutput(pkg: String, retry: Boolean) {
+        try {
+            val casting = settings.isCastingMuteEnabled()
+            val router = getSystemService(MEDIA_ROUTER_SERVICE) as? MediaRouter
+            val route = router?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
+            val remote = casting && route?.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE
+            val controller = if (casting && !remote) getMediaControllerForCasting(pkg) else null
+            restoreVolume = when {
+                remote -> route.muteRoute(castMemory)
+                controller != null -> controller.muteSession(castMemory)
+                else -> audioManager?.muteLocal(settings, memory) {
+                    route != null && route == router?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
+                }
+            }
+            localMute = !remote && controller == null
+            if (restoreVolume != null) {
+                diagnostics.record(R.string.diag_muted, pkg)
+                if (!localMute) statistics.begin()
+                reportAudio(true)
+                checkMute(0)
+            } else if (!retry) {
+                // A mute that fails again would only fill the list.
+                diagnostics.record(R.string.diag_skip, pkg)
+            }
+        } catch (e: RuntimeException) {
+            if (!retry) diagnostics.record(R.string.diag_error, pkg)
+            Log.e(TAG, "Could not mute output", e)
+        }
+    }
 
-                                                if (isDebugEnabled) {
-                                                    LogManager.addLifecycleLog(LogEntry(
-                                                        appName = "AdSilence",
-                                                        timestamp = System.currentTimeMillis(),
-                                                        isAd = false,
-                                                        title = "Unmuted",
-                                                        text = "Unmuted audio for $currentPackage ($packageName)",
-                                                        subText = "Action"
-                                                    ))
-                                                }
-                                                unmuteRunnable = null
-                                            }
+    /** The player sent the ad again. Mute again in case the first mute was ignored or undone. */
+    private fun muteAgain(pkg: String) {
+        if (restoreVolume == null) muteOutput(pkg, retry = true) else if (localMute) checkMute(0)
+    }
 
-                                            val delay = this.getUnmuteDelay(currentPackage, packageName, preference)
-                                            if (delay > 0) {
-                                                Log.v(TAG, "scheduling unmute for $currentPackage ($packageName) with delay $delay")
-                                                if (isDebugEnabled) {
-                                                    LogManager.addLifecycleLog(LogEntry(
-                                                        appName = "AdSilence",
-                                                        timestamp = System.currentTimeMillis(),
-                                                        isAd = false,
-                                                        title = "Unmute Scheduled",
-                                                        text = "Unmute Scheduled after ${delay}ms",
-                                                        subText = "Action"
-                                                    ))
-                                                }
-                                                handler.postDelayed(unmuteRunnable!!, delay)
-                                            } else {
-                                                Log.v(TAG, "unmuting immediately for $currentPackage ($packageName)")
-                                                unmuteRunnable!!.run()
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
+    /** Some phones refuse a mute without any error, so check that the sound is really off. */
+    private fun checkMute(attempt: Int) {
+        handler.removeCallbacksAndMessages(checkToken)
+        if (restoreVolume == null || !localMute) return
+        if (isSilent()) return
+        Log.w(TAG, "The sound is still on, muting again")
+        try {
+            audioManager?.sendMute(settings)
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Could not mute output", e)
+        }
+        if (isSilent()) return
+        if (attempt < CHECK_DELAYS.size) {
+            handler.postAtTime({ checkMute(attempt + 1) }, checkToken,
+                android.os.SystemClock.uptimeMillis() + CHECK_DELAYS[attempt])
+        } else {
+            diagnostics.record(R.string.diag_blocked)
+            if (settings.isDebugLogEnabled()) {
+                LogManager.addLifecycleLog(LogEntry("AdSilence", System.currentTimeMillis(), true,
+                    "Mute Blocked", "Ad detected, but the phone did not turn the sound off", "Error"))
             }
         }
     }
+
+    /** Counts the ad only when the sound is really off, not when the phone ignored the mute. */
+    private fun isSilent(): Boolean {
+        if (audioManager?.isLocalMuted() == false) return false
+        statistics.begin()
+        return true
+    }
+
+    private fun restoreOutput() {
+        handler.removeCallbacksAndMessages(checkToken)
+        val restore = restoreVolume ?: return
+        restoreVolume = null
+        statistics.end()
+        try {
+            restore()
+            diagnostics.record(R.string.diag_release)
+            reportAudio(false)
+        } catch (e: RuntimeException) {
+            diagnostics.record(R.string.diag_error)
+            Log.e(TAG, "Could not restore output", e)
+        }
+        if (localMute) checkUnmute(restore, 0)
+    }
+
+    /** A phone can ignore the unmute too, so check that the sound is really back. */
+    private fun checkUnmute(restore: () -> Unit, attempt: Int) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
+        if (audioManager?.isStreamMute(AudioManager.STREAM_MUSIC) != true) return
+        if (attempt == CHECK_DELAYS.size) {
+            diagnostics.record(R.string.diag_unmute_blocked)
+            if (settings.isDebugLogEnabled()) {
+                LogManager.addLifecycleLog(LogEntry("AdSilence", System.currentTimeMillis(), false,
+                    "Unmute Blocked", "Ad finished, but the phone did not turn the sound back on", "Error"))
+            }
+            return
+        }
+        handler.postAtTime({
+            try {
+                if (audioManager?.isStreamMute(AudioManager.STREAM_MUSIC) == true) restore()
+            } catch (e: RuntimeException) {
+                Log.e(TAG, "Could not restore output", e)
+            }
+            checkUnmute(restore, attempt + 1)
+        }, checkToken, android.os.SystemClock.uptimeMillis() + CHECK_DELAYS[attempt])
+    }
+
+    private fun restoreAfterKill() {
+        try {
+            audioManager?.restoreAfterKill(memory)
+            restoreCastAfterKill()
+        } catch (e: RuntimeException) {
+            Log.e(TAG, "Could not restore output", e)
+        }
+    }
+
+    private fun restoreCastAfterKill() {
+        if (!castMemory.active) return
+        val route = (getSystemService(MEDIA_ROUTER_SERVICE) as? MediaRouter)
+            ?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
+        if (route?.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE) route.restoreAfterKill(castMemory)
+        else getMediaControllerForCasting(castMemory.pkg)?.restoreAfterKill(castMemory)
+        castMemory.clear()
+    }
+
+    private fun reportAudio(muted: Boolean) {
+        val status = if (muted) "AdSilence, ad-detected" else "AdSilence, listening for ads"
+        if (settings.isDebugLogEnabled()) {
+            LogManager.addLifecycleLog(LogEntry("AdSilence", System.currentTimeMillis(), muted,
+                if (muted) "Muted" else "Unmuted", status, "Action"))
+        }
+        if (settings.isEnabled() && settings.needsForegroundService()) appNotificationHelper?.updateNotification(status)
+    }
+
     companion object {
+        private val CHECK_DELAYS = longArrayOf(250, 1000, 3000)
         @Volatile var startTime: Long = 0
         @Volatile var instance: NotificationListener? = null
     }
@@ -533,7 +532,7 @@ class NotificationListener : NotificationListenerService() {
         }
         return null
     }
-    fun getMediaControllerForCasting(): android.media.session.MediaController? {
+    fun getMediaControllerForCasting(packageName: String? = null): android.media.session.MediaController? {
         var fallbackController: android.media.session.MediaController? = null
         
         try {
@@ -543,12 +542,12 @@ class NotificationListener : NotificationListenerService() {
             }
             
             for (sbn in notifications) {
+                if (packageName != null && sbn.packageName != packageName) continue
                 val extras = sbn.notification.extras
                 val token = extras.getParcelable<android.media.session.MediaSession.Token>(android.app.Notification.EXTRA_MEDIA_SESSION)
                 val title = extras.getCharSequence(android.app.Notification.EXTRA_TITLE)?.toString() ?: "No Title"
                 val subText = extras.getCharSequence(android.app.Notification.EXTRA_SUB_TEXT)?.toString() ?: ""
                 
-                Log.v(TAG, "Checking notification: Pkg=${sbn.packageName}, Title='$title', SubText='$subText', Token=${if(token!=null) "Yes" else "No"}")
 
                 if (token != null) {
                     val controller = android.media.session.MediaController(applicationContext, token)

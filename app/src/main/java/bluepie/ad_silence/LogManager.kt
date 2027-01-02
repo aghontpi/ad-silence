@@ -12,7 +12,8 @@ data class LogEntry(
     val subText: String,
     val matchedText: String? = null,
     val isEmptyMatch: Boolean = false,
-    var isExpanded: Boolean = false
+    var isExpanded: Boolean = false,
+    val fromPlayer: Boolean = false
 )
 
 object LogManager {

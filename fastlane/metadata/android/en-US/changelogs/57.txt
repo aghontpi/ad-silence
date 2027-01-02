@@ -1,0 +1,16 @@
+New:
+- Compact design.
+- Home screen widget and Quick Settings button.
+- Pause muting for 5, 15 or 30 minutes.
+- Diagnostics and statistics.
+- Backup & restore.
+- Mute delay for crossfade.
+- Test keywords, or create them from the Debug Log.
+
+Fixes:
+- Missed Spotify ads, and songs muted by mistake.
+- Sound staying off after an ad.
+- Alarms muted by Spotify ads.
+- Searching for Cast devices in the background.
+- Repeated autostart question on Xiaomi.
+- Crash when turning it off.

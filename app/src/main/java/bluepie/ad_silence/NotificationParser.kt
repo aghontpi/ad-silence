@@ -17,20 +17,21 @@ data class AppNotification(
     val packageName: String,
 )
 
-fun AppNotification.getPreloadedAppType(): SupportedApps {
+fun Context.preloadedApp(packageName: String): SupportedApps {
     return when (packageName) {
-        context.getString(R.string.accuradio_pkg_name) -> SupportedApps.ACCURADIO
-        context.getString(R.string.spotify_package_name) -> SupportedApps.SPOTIFY
-        context.getString(R.string.tidal_package_name) -> SupportedApps.TIDAL
-        context.getString(R.string.spotify_lite_package_name) -> SupportedApps.SPOTIFY_LITE
-        context.getString(R.string.pandora_package_name) -> SupportedApps.PANDORA
-        context.getString(R.string.liveOne_package_name) -> SupportedApps.LiveOne
-        context.getString(R.string.soundcloud_package_name) -> SupportedApps.Soundcloud
-        context.getString(R.string.jio_saavn_pkg_name) -> SupportedApps.JIO_SAAVN
+        getString(R.string.accuradio_pkg_name) -> SupportedApps.ACCURADIO
+        getString(R.string.spotify_package_name) -> SupportedApps.SPOTIFY
+        getString(R.string.tidal_package_name) -> SupportedApps.TIDAL
+        getString(R.string.spotify_lite_package_name) -> SupportedApps.SPOTIFY_LITE
+        getString(R.string.pandora_package_name) -> SupportedApps.PANDORA
+        getString(R.string.liveOne_package_name) -> SupportedApps.LiveOne
+        getString(R.string.soundcloud_package_name) -> SupportedApps.Soundcloud
+        getString(R.string.jio_saavn_pkg_name) -> SupportedApps.JIO_SAAVN
         else -> SupportedApps.INVALID
     }
 }
 
+fun AppNotification.getPreloadedAppType(): SupportedApps = context.preloadedApp(packageName)
 
 fun AppNotification.getApp(): SupportedApps {
     val preloadedAppType = getPreloadedAppType()
@@ -63,9 +64,14 @@ interface NotificationParserInterface {
     fun isAd(): Boolean
 }
 
-class NotificationParser(override var appNotification: AppNotification) :
+/** [previewKeywords] checks these words instead of the saved ones, with the same rules. */
+class NotificationParser(
+    override var appNotification: AppNotification,
+    private val previewKeywords: List<String>? = null
+) :
     NotificationParserInterface {
     private val TAG = "NotificationParser"
+    private val keywords by lazy { previewKeywords ?: appNotification.adString() }
 
     var lastLogEntry: LogEntry? = null
 
@@ -86,7 +92,9 @@ class NotificationParser(override var appNotification: AppNotification) :
     }
 
     override fun isAd(): Boolean {
-        val appType = appNotification.getApp()
+        // An app in the editor may not be saved yet, so it has no type of its own.
+        val appType = if (previewKeywords == null) appNotification.getApp() else appNotification.getPreloadedAppType()
+            .takeUnless { it == SupportedApps.INVALID } ?: SupportedApps.CUSTOM
         var isAd = if (appType == SupportedApps.CUSTOM) {
             val customResult = parseCustomAppNotification()
             if (!customResult) {
@@ -218,7 +226,7 @@ class NotificationParser(override var appNotification: AppNotification) :
             val title = notification.extras?.get("android.title")?.toString() ?: ""
             val text = notification.extras?.get("android.text")?.toString() ?: ""
             val subText = notification.extras?.get("android.subText")?.toString() ?: ""
-            for (adString in appNotification.adString()) {
+            for (adString in keywords) {
                 Log.v(TAG, "trying match against \"$notificationInfo\" with $adString")
                 if (adString.equals("allow-keyword-empty", ignoreCase = true)) {
                     if (matchesEmptyKeyword(adString, title, text, subText)) {
@@ -256,10 +264,10 @@ class NotificationParser(override var appNotification: AppNotification) :
             Log.v(
                 TAG,
                 "trying match against \"$this\" with ${
-                    appNotification.adString().take(10)
+                    keywords.take(10)
                 }...refer app/src/main/java/bluepie/ad_silence/triggers/Spotify.kt in source (ie) github"
             )
-            for (adString in appNotification.adString()) {
+            for (adString in keywords) {
                 if (this == adString) {
                     matchedText = adString;
                     Log.v(TAG, "detection in Spotify: $adString")
@@ -283,8 +291,10 @@ class NotificationParser(override var appNotification: AppNotification) :
 
         if (!isAd) {
             // new add detection method https://github.com/aghontpi/ad-silence/issues/63
+            // Spotify also puts the playlist name here, so "My Spotify Mix" must not count as an ad
+            // https://github.com/aghontpi/ad-silence/issues/366
             this.appNotification.notification.extras?.get("android.subText").toString().run {
-                if (this.contains(spotifyAdText) || this == spotifyAdText) {
+                if (this.trim() == spotifyAdText) {
                     Log.v(TAG, "[new detection][spotify] detected subTxt: '${this}'")
                     matchedText = this;
                     isAd = true
@@ -310,11 +320,15 @@ class NotificationParser(override var appNotification: AppNotification) :
             listOf(
                 this.appNotification.notification.extras?.get("android.subText"),
                 this.appNotification.notification.extras?.get("android.title"),
-                this.appNotification.notification.extras?.get("android.text")
-            ).forEach { diffTypeString ->
+                this.appNotification.notification.extras?.get("android.text"),
+                this.appNotification.notification.extras?.get(Notification.EXTRA_BIG_TEXT)
+            ).forEachIndexed { index, diffTypeString ->
+                // a playlist (subText) or song (title) can have the word Spotify in its name
+                val isSongOrPlaylist = index < 2
                 val songString = diffTypeString.toString();
                 if (songString != "null" && songString is String && !isAd) {
-                    val isMatchFound = appNotification.adString()
+                    val isMatchFound = keywords
+                        .filterNot { isSongOrPlaylist && it == spotifyAdText }
                         .filter { songString.contains(it, ignoreCase = true) }
                     if (isMatchFound.isNotEmpty() && !isAd) {
                         Log.v(
@@ -332,14 +346,22 @@ class NotificationParser(override var appNotification: AppNotification) :
 
         }
 
+        if (!isAd && this.appNotification.notification.extras?.get("android.title")?.toString().isNullOrBlank()) {
+            // no title in the notification, check the track name from the player itself
+            appNotification.spotifyMetadataMatch(keywords)?.let {
+                matchedText = it
+                isAd = true
+            }
+        }
+
         return isAd
     }
 
     private fun parseTidalNotification(): Boolean {
         var isAd = false
         this.appNotification.notification.extras?.get("android.title").toString().run {
-            Log.v(TAG, "trying match against \"$this\" with ${appNotification.adString()}")
-            for (adString in appNotification.adString()) {
+            Log.v(TAG, "trying match against \"$this\" with ${keywords}")
+            for (adString in keywords) {
                 if (this == adString) {
                     Log.v(TAG, "detection in Tidal: $adString")
                     isAd = true
@@ -353,8 +375,8 @@ class NotificationParser(override var appNotification: AppNotification) :
     private fun parsePandoraNotification(): Boolean {
         var isAd = false
         this.appNotification.notification.extras?.get("android.title").toString().run {
-            Log.v(TAG, "trying match against \"$this\" with ${appNotification.adString()}")
-            for (adString in appNotification.adString()) {
+            Log.v(TAG, "trying match against \"$this\" with ${keywords}")
+            for (adString in keywords) {
                 if (this == adString) {
                     Log.v(TAG, "detection in Pandora: $adString")
                     isAd = true
@@ -369,8 +391,8 @@ class NotificationParser(override var appNotification: AppNotification) :
         var isAd = false
         val text = this.appNotification.notification.extras?.get("android.text").toString()
         val title = this.appNotification.notification.extras?.get("android.title").toString()
-        Log.v(TAG, "trying match against \"$text\", \"$title\" with ${appNotification.adString()}")
-        for (adString in appNotification.adString()) {
+        Log.v(TAG, "trying match against \"$text\", \"$title\" with ${keywords}")
+        for (adString in keywords) {
             if (text == "null" || title == adString || text == adString) {
                 Log.v(TAG, "detection in LiveOne: $adString")
                 isAd = true
@@ -387,9 +409,9 @@ class NotificationParser(override var appNotification: AppNotification) :
             val title = this.appNotification.notification.extras?.get("android.title").toString()
             Log.v(
                 TAG,
-                "[trying] match against \"$text\", \"$title\" with ${appNotification.adString()}"
+                "[trying] match against \"$text\", \"$title\" with ${keywords}"
             )
-            for (adString in appNotification.adString()) {
+            for (adString in keywords) {
                 if (title == adString || text == adString) {
                     Log.v(TAG, "[detection][soundcloud]: $adString")
                     isAd = true
@@ -404,7 +426,7 @@ class NotificationParser(override var appNotification: AppNotification) :
 
     private fun parseCustomAppNotification(): Boolean {
         var isAd = false
-        val adStrings = appNotification.adString()
+        val adStrings = keywords
         
         val title = appNotification.notification.extras?.get("android.title")?.toString() ?: ""
         val text = appNotification.notification.extras?.get("android.text")?.toString() ?: ""
@@ -439,9 +461,9 @@ class NotificationParser(override var appNotification: AppNotification) :
         val text = this.appNotification.notification.extras?.get("android.text").toString()
         val subText = this.appNotification.notification.extras?.get("android.subText").toString()
 
-        Log.v(TAG, "trying match against \"$title\", \"$text\", \"$subText\" with ${appNotification.adString()}")
+        Log.v(TAG, "trying match against \"$title\", \"$text\", \"$subText\" with ${keywords}")
 
-        for (adString in appNotification.adString()) {
+        for (adString in keywords) {
             if (title.contains(adString, ignoreCase = true) || 
                 text.contains(adString, ignoreCase = true) ||
                 subText.contains(adString, ignoreCase = true)) {
