@@ -13,3 +13,4 @@ Fixes:
 - Alarms muted by Spotify ads.
 - Searching for Cast devices in the background.
 - Repeated autostart question on Xiaomi.
+- Crash when turning it off.

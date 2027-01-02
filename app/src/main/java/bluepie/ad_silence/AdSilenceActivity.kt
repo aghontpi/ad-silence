@@ -4,6 +4,7 @@ import android.Manifest
 import android.app.Activity
 import android.app.AlertDialog
 import android.app.NotificationManager
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -379,6 +380,14 @@ class AdSilenceActivity : Activity() {
 
     }
 
+    private fun openLink(link: Int) {
+        try {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(getString(link))))
+        } catch (e: ActivityNotFoundException) {
+            Toast.makeText(this, R.string.no_browser, Toast.LENGTH_LONG).show()
+        }
+    }
+
     private fun configureAdditionalViews() {
 
         val utils = Utils()
@@ -399,17 +408,11 @@ class AdSilenceActivity : Activity() {
         findViewById<Button>(R.id.about_btn)?.setOnClickListener {
             layoutInflater.inflate(R.layout.about, null)?.run {
                 this.findViewById<Button>(R.id.github_button).setOnClickListener {
-                    Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse(getString(R.string.github_link))
-                    ).run { startActivity(this) }
+                    openLink(R.string.github_link)
                 }
 
                 this.findViewById<Button>(R.id.report_issue_btn)?.setOnClickListener {
-                    Intent(
-                        Intent.ACTION_VIEW,
-                        Uri.parse(context.getString(R.string.github_issues_link))
-                    ).run { startActivity(this) }
+                    openLink(R.string.github_issues_link)
                 }
 
                 this.findViewById<TextView>(R.id.about_text_view).also {
