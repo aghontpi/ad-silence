@@ -158,4 +158,9 @@
     <string name="single_keyword">Inserisci una parola chiave senza virgole.</string>
     <string name="invalid_delay">Inserisci un numero intero da 0 a 60000 ms.</string>
     <string name="invalid_keywords">Inserisci almeno una parola chiave.</string>
+    <string name="widget_description">Attiva o disattiva il silenziamento</string>
+    <string name="widget_open">Configura</string>
+    <string name="widget_resume">Riprendi</string>
+    <string name="widget_disable">Disattiva</string>
+    <string name="widget_enable">Attiva</string>
 </resources>
