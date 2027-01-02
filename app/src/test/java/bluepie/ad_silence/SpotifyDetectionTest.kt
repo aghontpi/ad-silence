@@ -221,6 +221,67 @@ class SpotifyDetectionTest {
         assertFalse(muted)
     }
 
+    /** The phone kills the app without any callback, then starts it again. */
+    private fun restartAfterKill(showing: StatusBarNotification) =
+        Robolectric.buildService(NotificationListener::class.java).create().get().also {
+            shadowOf(it).addActiveNotification(showing)
+            it.onListenerConnected()
+        }
+
+    private fun playerShows(title: String, artist: String) {
+        PlayerSession.title = title
+        PlayerSession.artist = artist
+    }
+
+    @Test @Config(shadows = [PlayerSession::class])
+    fun soundReturnsAfterARestartWhenTheNotificationStillShowsTheAd() {
+        playerShows("Brand", "Advertisement")
+        val ad = spotify("Brand", "Advertisement", session = true)
+        assertTrue(muted)
+        playerShows("Song", "Artist")
+        val restarted = restartAfterKill(ad)
+        advance()
+        assertFalse(muted)
+        // Android sends the late notification again, the song is still playing.
+        restarted.onNotificationPosted(ad)
+        advance()
+        assertFalse(muted)
+    }
+
+    @Test @Config(shadows = [PlayerSession::class])
+    fun adStaysMutedAfterARestart() {
+        playerShows("Brand", "Advertisement")
+        val ad = spotify("Brand", "Advertisement", session = true)
+        restartAfterKill(ad)
+        advance()
+        assertTrue(muted)
+        playerShows("Song", "Artist")
+        PlayerSession.callback!!.onMetadataChanged(null)
+        advance()
+        assertFalse(muted)
+    }
+
+    @Test @Config(shadows = [PlayerSession::class])
+    fun adThatThePlayerDoesNotNameStaysMutedAfterARestart() {
+        playerShows("Brand", "")
+        val ad = spotify("Brand", "Advertisement", session = true)
+        restartAfterKill(ad)
+        advance()
+        assertTrue(muted)
+    }
+
+    @Test @Config(shadows = [PlayerSession::class])
+    fun nextAdIsMutedAfterALateNotificationWasIgnored() {
+        playerShows("Song", "Artist")
+        val restarted = restartAfterKill(spotify("Brand", "Advertisement", session = true))
+        advance()
+        assertFalse(muted)
+        playerShows("Brand", "Advertisement")
+        PlayerSession.callback!!.onMetadataChanged(null)
+        assertTrue(muted)
+        assertNotNull(restarted)
+    }
+
     @Test fun onlyAnAdLabelAsArtistCounts() {
         val words = listOf("Advertisement", "Spotify")
         assertTrue(isAdLabel(words, listOf("Advertisement • 1 of 2")))

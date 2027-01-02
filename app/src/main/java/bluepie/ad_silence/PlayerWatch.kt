@@ -30,8 +30,11 @@ internal class PlayerWatch(
         override fun onPlaybackStateChanged(state: PlaybackState?) = playerChanged()
     }
 
-    /** Returns whether an ad is playing, given what the notification says. */
-    fun check(key: String, app: AppNotification, notificationAd: Boolean): Boolean {
+    /**
+     * Returns whether an ad is playing, given what the notification says. [old] is a notification that was
+     * already there when the app started, so the player may have moved on from it.
+     */
+    fun check(key: String, app: AppNotification, notificationAd: Boolean, old: Boolean = false): Boolean {
         follow(key, app)
         val extras = app.notification.extras
         val shown = listOf(Notification.EXTRA_TITLE, Notification.EXTRA_TEXT, Notification.EXTRA_SUB_TEXT)
@@ -42,6 +45,7 @@ internal class PlayerWatch(
             finishedAd = null
             return true
         }
+        if (old && notificationAd && playsAnother(extras?.get(Notification.EXTRA_TITLE)?.toString())) finishedAd = shown
         // The player already moved on from this ad, the notification is just late.
         return notificationAd && shown != finishedAd
     }
@@ -95,6 +99,15 @@ internal class PlayerWatch(
         ))
     } catch (_: RuntimeException) {
         null
+    }
+
+    /** True when the player is on a different track. An ad it doesn't name still has the same title. */
+    private fun playsAnother(title: String?): Boolean = try {
+        val playing = controller?.takeIf { it.playbackState?.state == PlaybackState.STATE_PLAYING }
+            ?.metadata?.getString(MediaMetadata.METADATA_KEY_TITLE)
+        !playing.isNullOrBlank() && !title.isNullOrBlank() && !playing.trim().equals(title.trim(), true)
+    } catch (_: RuntimeException) {
+        false
     }
 
     private companion object {
