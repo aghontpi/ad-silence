@@ -148,10 +148,19 @@
                 android:text="@string/settings" />
         </LinearLayout>
 
-        <Button
-            android:id="@+id/about_btn"
-            style="@style/ActionButton"
-            android:text="@string/about" />
+        <LinearLayout style="@style/ButtonRow">
+
+            <Button
+                android:id="@+id/transfer"
+                style="@style/HalfButton"
+                android:text="@string/transfer" />
+
+            <Button
+                android:id="@+id/about_btn"
+                style="@style/HalfButton"
+                android:layout_marginStart="8dp"
+                android:text="@string/about" />
+        </LinearLayout>
 
         <Button
             android:id="@+id/miui_autostart_btn"

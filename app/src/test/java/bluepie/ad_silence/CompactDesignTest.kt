@@ -59,7 +59,8 @@ class CompactDesignTest {
         assertEquals(View.VISIBLE, controls.visibility)
         measure(controls, 264)
         val rows = listOf(R.id.select_apps_btn to R.id.pause, R.id.statistics to R.id.diagnostics,
-            R.id.debug_log_btn to R.id.settings_btn)
+            R.id.debug_log_btn to R.id.settings_btn,
+            R.id.transfer to R.id.about_btn)
             .map { (left, right) -> listOf(left, right).map { controls.place(controls.findViewById<Button>(it)) } }
         for ((left, right) in rows) {
             assertTrue(left.height() >= 44 && left.left >= 0 && right.right <= controls.width)
@@ -67,7 +68,8 @@ class CompactDesignTest {
             assertEquals(left.height(), right.height())
             assertTrue(left.right < right.left)
         }
-        assertTrue(rows[0][0].bottom < rows[1][0].top && rows[1][0].bottom < rows[2][0].top)
+        assertTrue(rows[0][0].bottom < rows[1][0].top && rows[1][0].bottom < rows[2][0].top &&
+            rows[2][0].bottom < rows[3][0].top)
         val status = controls.place(controls.findViewById(R.id.status_toggle))
         val background = controls.place(controls.findViewById(R.id.background_activity_btn))
         assertTrue(background.top >= status.bottom && background.bottom < rows[0][0].top)

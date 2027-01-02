@@ -134,4 +134,13 @@
     <string name="statistics">Statistiche</string>
     <string name="totals">Pause pubblicitarie silenziate: %1$d\nTempo senza audio: %2$s\n\nGli annunci consecutivi contano come una sola pausa.</string>
     <string name="reset_stats">Cancellare tutte le statistiche?</string>
+    <string name="transfer">Backup e ripristino</string>
+    <string name="transfer_scope">Salva in un file le app selezionate, le parole chiave e i ritardi, oppure caricali da un file. Registri e statistiche non sono inclusi.</string>
+    <string name="export_rules">Esporta</string>
+    <string name="import_rules">Importa</string>
+    <string name="replace_rules">Sostituire le app selezionate, le parole chiave e i ritardi con quelli di questo file?</string>
+    <string name="saved_rules">Backup salvato</string>
+    <string name="loaded_rules">Backup caricato</string>
+    <string name="transfer_error">Impossibile caricare il file. Controlla che sia un backup di Ad-silence.</string>
+    <string name="save_error">Impossibile salvare il backup. Prova un’altra cartella.</string>
 </resources>

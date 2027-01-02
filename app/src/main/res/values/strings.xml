@@ -173,4 +173,13 @@
     <string name="statistics">Statistics</string>
     <string name="totals">Ad breaks muted: %1$d\nTime without sound: %2$s\n\nAds played one after another count as one break.</string>
     <string name="reset_stats">Clear all statistics?</string>
+    <string name="transfer">Backup &amp; restore</string>
+    <string name="transfer_scope">Save your selected apps, keywords and delays to a file, or load them from one. Logs and statistics are not included.</string>
+    <string name="export_rules">Export</string>
+    <string name="import_rules">Import</string>
+    <string name="replace_rules">Replace your selected apps, keywords and delays with the ones in this file?</string>
+    <string name="saved_rules">Backup saved</string>
+    <string name="loaded_rules">Backup loaded</string>
+    <string name="transfer_error">Could not load this file. Check that it is an Ad-silence backup.</string>
+    <string name="save_error">Could not save the backup. Try another folder.</string>
 </resources>
