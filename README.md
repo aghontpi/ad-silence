@@ -95,6 +95,10 @@ Some phones stop Ad-silence when the screen is off, so ads are not muted. From v
 
 Wiki: https://github.com/aghontpi/ad-silence/wiki/Allow-background-activity
 
+<p>
+<img src="./sample/1.png" alt="Allow background activity button in the app" height="400px" width="auto"/>
+</p>
+
 ## Debug Log
 
 You have to enable the debug log in the app to see the logs.
