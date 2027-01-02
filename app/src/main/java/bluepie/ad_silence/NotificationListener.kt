@@ -33,6 +33,7 @@ class NotificationListener : NotificationListenerService() {
     private val checkToken = Any()
     private lateinit var settings: Preference
     private lateinit var memory: MuteMemory
+    private lateinit var castMemory: CastMemory
     private val settingsListener = android.content.SharedPreferences.OnSharedPreferenceChangeListener { _, _ ->
         sessions.clear { pkg ->
             val type = applicationContext.preloadedApp(pkg)
@@ -50,6 +51,7 @@ class NotificationListener : NotificationListenerService() {
         appNotificationHelper = AppNotificationHelper(applicationContext)
         settings = Preference(applicationContext)
         memory = MuteMemory(applicationContext)
+        castMemory = CastMemory(applicationContext)
         settings.preferences.registerOnSharedPreferenceChangeListener(settingsListener)
 
         Log.v(TAG, "listener created")
@@ -302,8 +304,8 @@ class NotificationListener : NotificationListenerService() {
             val remote = casting && route?.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE
             val controller = if (casting && !remote) getMediaControllerForCasting(pkg) else null
             restoreVolume = when {
-                remote -> route.muteRoute()
-                controller != null -> controller.muteSession()
+                remote -> route.muteRoute(castMemory)
+                controller != null -> controller.muteSession(castMemory)
                 else -> audioManager?.muteLocal(settings, memory) {
                     route != null && route == router?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
                 }
@@ -381,9 +383,19 @@ class NotificationListener : NotificationListenerService() {
     private fun restoreAfterKill() {
         try {
             audioManager?.restoreAfterKill(memory)
+            restoreCastAfterKill()
         } catch (e: RuntimeException) {
             Log.e(TAG, "Could not restore output", e)
         }
+    }
+
+    private fun restoreCastAfterKill() {
+        if (!castMemory.active) return
+        val route = (getSystemService(MEDIA_ROUTER_SERVICE) as? MediaRouter)
+            ?.getSelectedRoute(MediaRouter.ROUTE_TYPE_LIVE_AUDIO)
+        if (route?.playbackType == MediaRouter.RouteInfo.PLAYBACK_TYPE_REMOTE) route.restoreAfterKill(castMemory)
+        else getMediaControllerForCasting(castMemory.pkg)?.restoreAfterKill(castMemory)
+        castMemory.clear()
     }
 
     private fun reportAudio(muted: Boolean) {
